@@ -1,13 +1,12 @@
-
 import 'package:flutter/material.dart';
 
-class Communication extends StatelessWidget {
-  const Communication({super.key});
+class AdminControl extends StatelessWidget {
+  const AdminControl({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Text('Communication Module'),
+      child: Text('Admin Control'),
     );
   }
 }

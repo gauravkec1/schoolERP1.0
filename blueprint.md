@@ -1,4 +1,3 @@
-
 # School ERP Dashboard - Blueprint
 
 ## Overview
@@ -26,44 +25,76 @@ This document outlines the plan and implementation details for creating a static
     - Used `AnimatedContainer` for a smooth background change on selection.
     - Added a fade transition for the main content area when it changes.
 
+### V3: Modular Sidebar and Resource Management
+
+- **Task:** Add new modules to the sidebar, including "Student Management," "Academic Management," "Finance Management," "Communication," "Staff Management," "Transport Management," "Hostel Management," and "Resource Management."
+- **UI/UX:**
+    - All new modules are expandable, revealing sub-pages when clicked.
+    - A consistent and intuitive folder structure is maintained for all modules.
+- **Resource Management Feature:**
+    - **Task:** Implement a comprehensive "Resource Management" module with two main sections: "Library Management" and "Inventory Management."
+    - **Sub-Modules:**
+        - **Library Management:**
+            - `Book Database`
+            - `Book Issue/Return`
+            - `Overdue & Fines`
+            - `Library Reports`
+        - **Inventory Management:**
+            - `Item Database`
+            - `Purchase & Stock`
+            - `Issue to Department`
+            - `Disposal/Write-off`
+            - `Inventory Reports`
+
+### V4: Admin Control Module
+
+- **Task:** Create a new collapsible sidebar module named "⚙️ Admin Control" with several submodules.
+- **UI/UX:**
+  - The "Admin Control" module is an expandable `ExpansionTile` in the sidebar.
+  - Clicking a submodule opens a placeholder page in the main dashboard area, displaying the title and a breadcrumb.
+  - The UI style is consistent with existing modules.
+- **Sub-Modules Implemented:**
+  - `User Management`
+  - `Role & Permission Control`
+  - `Login & Authentication Settings`
+  - `System Configuration`
+  - `Backup & Restore`
+  - `Audit Logs`
+  - `Theme & Appearance Settings`
+  - `Notification Settings`
+  - `Database Maintenance`
+
+### V5: IoT Management Module
+
+- **Task:** Create a new collapsible sidebar module named "🧠 IoT Management" with several submodules.
+- **UI/UX:**
+  - The "IoT Management" module is an expandable `ExpansionTile` in the sidebar.
+  - Clicking a submodule opens a placeholder page in the main dashboard area, displaying the title of the submodule.
+  - The UI style is consistent with existing modules.
+- **Sub-Modules Implemented:**
+    - `Smart Attendance (RFID / Face ID)`
+    - `Smart Bell System`
+    - `Energy Monitoring`
+    - `Air Quality & Temperature`
+    - `Smart Lighting & Fan Control`
+    - `Security & CCTV Monitoring`
+    - `Water Level & Usage Tracking`
+    - `Device Maintenance & Alerts`
+    - `IoT Analytics Dashboard`
+
+### V6: Corrected and Refined Sidebar Scrolling
+
+- **Task:** Implement a robust, vertically scrollable sidebar to fix layout overflow issues.
+- **Implementation:**
+    - **Robust Scrolling Structure:** The sidebar's layout was completely rebuilt using a `ScrollConfiguration` > `Scrollbar` > `SingleChildScrollView` > `Column` widget structure. This resolves the overflow issue and ensures the sidebar is always scrollable when its content exceeds the screen height.
+    - **Enhanced Scrollbar:** The `Scrollbar` is styled for a professional desktop look, with `thumbVisibility: true`, `thickness: 6`, and a `radius` of 12.
+    - **Smooth Scroll Behavior:** The `ScrollConfiguration` enables smooth scrolling via mouse, touch, and trackpad, creating a responsive and intuitive user experience.
+
 ## Current Plan
 
-### Task: Add Submodules Inside Student Management System
+### Task: UI and UX Fully Refined
 
-Extend the existing School ERP Dashboard by adding a "Student Management System" module with multiple submodules inside it.
-
-### Requirements:
-
-1.  **Submodules:**
-    *   **Student Database:** Display a list of all students with basic filters.
-    *   **Student Enquiry:** Show enquiry records.
-    *   **Student Admission:** Admission form layout.
-    *   **Student Attendance:** Attendance grid.
-    *   **Student Marks & Results:** Table for marks and results.
-2.  **UI/UX:**
-    *   A horizontal tab bar will appear on top of the Student Management page with the submodules.
-    *   The default active tab will be "Student Database".
-    *   `AnimatedSwitcher` or `PageView` will be used for smooth transitions.
-
-### Folder Structure Update:
-
-```
-lib/
-├── src/
-│   ├── ui/
-│   │   ├── dashboard/
-│   │   │   ├── modules/
-│   │   │   │   ├── student_management/
-│   │   │   │   │   ├── student_management.dart
-│   │   │   │   │   ├── student_database.dart
-│   │   │   │   │   ├── student_enquiry.dart
-│   │   │   │   │   ├── student_admission.dart
-│   │   │   │   │   ├── student_attendance.dart
-│   │   │   │   │   └── student_marks.dart
-```
-
-### Implementation Steps:
-
-1.  **Create Submodule Widgets:** Create separate widgets for each submodule in the `student_management` directory.
-2.  **Refactor `student_management.dart`:** Convert it to a `StatefulWidget` and use a `DefaultTabController` with a `TabBar` and `TabBarView` to manage the submodules.
-3.  **Populate Submodule UI:** Implement the static UI for each submodule using `DataTable`, `ListView`, and `Card` widgets.
+- **Current Status:** 
+    - The sidebar scrolling mechanism has been correctly implemented, resolving all overflow and layout issues.
+    - All sidebar modules are fully accessible, and the scrolling behavior is smooth and professional.
+- **Next Steps:** The application is stable and ready for the next phase of development. Awaiting further instructions.
