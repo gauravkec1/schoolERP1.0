@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:draggable_scrollbar/draggable_scrollbar.dart';
 import 'package:myapp/src/ui/dashboard/modules/academic_management/assignments_homework.dart';
 import 'package:myapp/src/ui/dashboard/modules/academic_management/exam_management.dart';
 import 'package:myapp/src/ui/dashboard/modules/academic_management/reports_analytics.dart';
@@ -79,14 +80,44 @@ class SidebarState extends State<Sidebar> {
   String? _expandedItem;
   String? _selectedSubItem;
   String _selectedMainItem = 'Dashboard';
+  final ScrollController _scrollController = ScrollController();
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 250,
       color: const Color(0xFF1E1E2C),
-      child: Scrollbar(
+      child: DraggableScrollbar(
+        controller: _scrollController,
+        backgroundColor: Colors.grey[800]!,
+        scrollThumbBuilder: (
+          Color backgroundColor,
+          Animation<double> thumbAnimation,
+          Animation<double> labelAnimation,
+          double height, {
+          Text? labelText,
+          BoxConstraints? labelConstraints,
+        }) {
+          return FadeTransition(
+            opacity: thumbAnimation,
+            child: Container(
+              height: height,
+              width: 20.0,
+              color: backgroundColor,
+              child: Center(
+                child: Icon(
+                  Icons.drag_handle,
+                  color: Colors.white.withOpacity(0.6),
+                  size: 18.0,
+                ),
+              ),
+            ),
+          );
+        },
+        thumbAnimationDuration: const Duration(milliseconds: 500),
+        thumbVisible: true,
         child: ListView(
+          controller: _scrollController,
           children: [
             const SizedBox(height: 20),
             const Text(
