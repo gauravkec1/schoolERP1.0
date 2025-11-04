@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
@@ -34,10 +35,15 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   bool _isAddingNewEnquiry = false;
   bool _isEditing = false;
 
+  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+
   @override
   void dispose() {
     for (var entry in _enquiries) {
       entry.dispose();
+    }
+    for (var node in _focusNodes) {
+      node.dispose();
     }
     super.dispose();
   }
@@ -48,6 +54,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
       _isAddingNewEnquiry = true;
       _enquiries.insert(0, _EnquiryEntry());
     });
+    _focusNodes[0].requestFocus();
   }
 
   void _deleteEnquiry(int index) {
@@ -67,7 +74,8 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             TextButton(
               child: const Text('Delete'),
               onPressed: () {
-                final bool wasAddingNew = index == 0 && !_enquiries[index].isSubmitted;
+                final bool wasAddingNew =
+                    index == 0 && !_enquiries[index].isSubmitted;
                 _enquiries[index].dispose();
                 setState(() {
                   _enquiries.removeAt(index);
@@ -90,6 +98,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     setState(() {
       _isEditing = true;
       _enquiries[index].isSubmitted = false;
+      _focusNodes[0].requestFocus();
     });
   }
 
@@ -133,7 +142,9 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     entry.enquiryDate = DateTime.now();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Enquiry for ${entry.controllers['name']!.text} updated.')),
+      SnackBar(
+          content: Text(
+              'Enquiry for ${entry.controllers['name']!.text} updated.')),
     );
 
     setState(() {
@@ -156,20 +167,50 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-        child: Column(
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 20),
-            Expanded(
-              child: _enquiries.isEmpty
-                  ? _buildEmptyState()
-                  : _buildDataTable(),
-            ),
-          ],
+    return KeyboardListener(
+      focusNode: FocusNode(),
+      onKeyEvent: (KeyEvent event) {
+        if (event is KeyDownEvent &&
+            (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+                event.logicalKey == LogicalKeyboardKey.arrowLeft)) {
+          if (HardwareKeyboard.instance.isControlPressed) {
+            int focusedIndex = -1;
+            for (int i = 0; i < _focusNodes.length; i++) {
+              if (_focusNodes[i].hasFocus) {
+                focusedIndex = i;
+                break;
+              }
+            }
+
+            if (focusedIndex != -1) {
+              if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+                final nextFocusIndex = (focusedIndex + 1) % _focusNodes.length;
+                _focusNodes[nextFocusIndex].requestFocus();
+              } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+                final previousFocusIndex =
+                    (focusedIndex - 1 + _focusNodes.length) %
+                        _focusNodes.length;
+                _focusNodes[previousFocusIndex].requestFocus();
+              }
+            }
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF7F8FA),
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+          child: Column(
+            children: [
+              _buildHeader(),
+              const SizedBox(height: 20),
+              Expanded(
+                child: _enquiries.isEmpty
+                    ? _buildEmptyState()
+                    : _buildDataTable(),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -193,14 +234,15 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
           label: Text(
             'New Enquiry',
             style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500, color: Colors.white, fontSize: 13),
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                fontSize: 13),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: _isAddingNewEnquiry || _isEditing
                 ? Colors.grey
                 : const Color(0xFF007A7A),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),
@@ -258,33 +300,40 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   }
 
   DataRow _buildDataRow(int index, _EnquiryEntry enquiryData) {
+    final isSubmitted = enquiryData.isSubmitted;
     return DataRow(
       cells: [
-        DataCell(Text(enquiryData.isSubmitted
+        DataCell(Text(isSubmitted
             ? '${_enquiries.where((e) => e.isSubmitted).toList().indexOf(enquiryData) + 1}'
             : '*')),
-        enquiryData.isSubmitted
+        isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['name']!.text)
-            : _buildEditableCell(enquiryData.controllers['name']!),
-        enquiryData.isSubmitted
+            : _buildEditableCell(enquiryData.controllers['name']!,
+                _focusNodes[0]),
+        isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['parent_name']!.text)
-            : _buildEditableCell(enquiryData.controllers['parent_name']!),
-        enquiryData.isSubmitted
+            : _buildEditableCell(enquiryData.controllers['parent_name']!,
+                _focusNodes[1]),
+        isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['contact']!.text)
-            : _buildEditableCell(enquiryData.controllers['contact']!),
-        enquiryData.isSubmitted
+            : _buildEditableCell(enquiryData.controllers['contact']!,
+                _focusNodes[2]),
+        isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['class']!.text)
-            : _buildEditableCell(enquiryData.controllers['class']!),
-        enquiryData.isSubmitted
+            : _buildEditableCell(enquiryData.controllers['class']!,
+                _focusNodes[3]),
+        isSubmitted
             ? _buildReadOnlyCell(enquiryData.gender ?? '')
             : DataCell(_buildGenderDropdown(enquiryData)),
         DataCell(Text(enquiryData.enquiryDate == null
-            ? (enquiryData.isSubmitted ? DateFormat('dd/MM/yyyy').format(DateTime.now()) : 'Not Set')
+            ? (isSubmitted
+                ? DateFormat('dd/MM/yyyy').format(DateTime.now())
+                : 'Not Set')
             : DateFormat('dd/MM/yyyy').format(enquiryData.enquiryDate!))),
         DataCell(
           Row(
             children: [
-              if (enquiryData.isSubmitted)
+              if (isSubmitted)
                 IconButton(
                   icon: const Icon(Icons.edit, size: 20),
                   color: Colors.blue.shade600,
@@ -316,18 +365,21 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     );
   }
 
-  DataCell _buildEditableCell(TextEditingController controller) {
+  DataCell _buildEditableCell(
+      TextEditingController controller, FocusNode focusNode) {
     return DataCell(
       SizedBox(
         width: 120,
         child: TextFormField(
           controller: controller,
+          focusNode: focusNode,
           style: GoogleFonts.poppins(
             fontSize: 13,
             color: const Color(0xFF4A5568),
           ),
           decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 10),
             filled: true,
             fillColor: const Color(0xFFEFF1F3),
             border: OutlineInputBorder(
@@ -336,7 +388,8 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(6),
-              borderSide: const BorderSide(color: Color(0xFF007A7A), width: 1.5),
+              borderSide: const BorderSide(
+                  color: Color(0xFF007A7A), width: 1.5),
             ),
           ),
         ),
@@ -356,7 +409,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             color: const Color(0xFF4A5568),
           ),
         ),
-      )
+      ),
     );
   }
 
