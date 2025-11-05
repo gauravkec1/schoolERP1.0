@@ -32,10 +32,18 @@ class _EnquiryEntry {
 
 class _StudentEnquiryState extends State<StudentEnquiry> {
   final List<_EnquiryEntry> _enquiries = [];
+  List<_EnquiryEntry> _filteredEnquiries = [];
   bool _isAddingNewEnquiry = false;
   bool _isEditing = false;
+  final TextEditingController _searchController = TextEditingController();
 
   final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_filterEnquiries);
+  }
 
   @override
   void dispose() {
@@ -45,7 +53,23 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     for (var node in _focusNodes) {
       node.dispose();
     }
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _filterEnquiries() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _filteredEnquiries = _enquiries.where((enquiry) {
+        final name = enquiry.controllers['name']!.text.toLowerCase();
+        final parentName =
+            enquiry.controllers['parent_name']!.text.toLowerCase();
+        final contact = enquiry.controllers['contact']!.text.toLowerCase();
+        return name.contains(query) ||
+            parentName.contains(query) ||
+            contact.contains(query);
+      }).toList();
+    });
   }
 
   void _addNewEnquiry() {
@@ -53,6 +77,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     setState(() {
       _isAddingNewEnquiry = true;
       _enquiries.insert(0, _EnquiryEntry());
+      _filterEnquiries();
     });
     _focusNodes[0].requestFocus();
   }
@@ -84,6 +109,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
                   } else {
                     _isEditing = false;
                   }
+                  _filterEnquiries();
                 });
                 Navigator.of(context).pop();
               },
@@ -154,6 +180,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
       } else {
         _isEditing = false;
       }
+      _filterEnquiries();
     });
   }
 
@@ -228,33 +255,57 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             color: const Color(0xFF333333),
           ),
         ),
-        ElevatedButton.icon(
-          onPressed: _isAddingNewEnquiry || _isEditing ? null : _addNewEnquiry,
-          icon: const Icon(Icons.add, size: 16, color: Colors.white),
-          label: Text(
-            'New Enquiry',
-            style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500,
-                color: Colors.white,
-                fontSize: 13),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _isAddingNewEnquiry || _isEditing
-                ? Colors.grey
-                : const Color(0xFF007A7A),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+        Row(
+          children: [
+            SizedBox(
+              width: 250,
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search by name, parent, or contact...',
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                ),
+                style: GoogleFonts.poppins(fontSize: 13),
+              ),
             ),
-            elevation: 2,
-            shadowColor: const Color(0xFF007A7A).withAlpha(77),
-          ),
+            const SizedBox(width: 16),
+            ElevatedButton.icon(
+              onPressed: _isAddingNewEnquiry || _isEditing ? null : _addNewEnquiry,
+              icon: const Icon(Icons.add, size: 16, color: Colors.white),
+              label: Text(
+                'New Enquiry',
+                style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                    fontSize: 13),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isAddingNewEnquiry || _isEditing
+                    ? Colors.grey
+                    : const Color(0xFF007A7A),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 2,
+                shadowColor: const Color(0xFF007A7A).withAlpha(77),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
   Widget _buildDataTable() {
+    final enquiriesToShow =
+        _searchController.text.isEmpty ? _enquiries : _filteredEnquiries;
     return Container(
       decoration: BoxDecoration(
           color: Colors.white,
@@ -289,10 +340,11 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             DataColumn(label: Text('Enquiry Date')),
             DataColumn(label: Text('Actions')),
           ],
-          rows: _enquiries
+          rows: enquiriesToShow
               .asMap()
               .entries
-              .map((entry) => _buildDataRow(entry.key, entry.value))
+              .map((entry) => _buildDataRow(
+                  _enquiries.indexOf(entry.value), entry.value))
               .toList(),
         ),
       ),
