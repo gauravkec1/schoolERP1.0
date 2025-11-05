@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class StudentDatabase extends StatefulWidget {
@@ -8,269 +7,220 @@ class StudentDatabase extends StatefulWidget {
   State<StudentDatabase> createState() => _StudentDatabaseState();
 }
 
-class _Student {
-  _Student(
-      this.admissionNo,
-      this.studentName,
-      this.rollNo,
-      this.classSection,
-      this.gender,
-      this.dob,
-      this.contactNumber,
-      this.parentName,
-      this.address,
-      this.status);
-  final String admissionNo;
-  final String studentName;
-  final String rollNo;
-  final String classSection;
-  final String gender;
-  final String dob;
-  final String contactNumber;
-  final String parentName;
-  final String address;
-  final String status;
-}
-
-class _StudentDataSource extends DataTableSource {
-  final List<_Student> _students;
-  _StudentDataSource(this._students);
+class _StudentDatabaseState extends State<StudentDatabase> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
-  DataRow? getRow(int index) {
-    if (index >= _students.length) {
-      return null;
-    }
-    final student = _students[index];
-    return DataRow.byIndex(
-      index: index,
-      cells: [
-        DataCell(Text(student.admissionNo)),
-        DataCell(Text(student.studentName)),
-        DataCell(Text(student.rollNo)),
-        DataCell(Text(student.classSection)),
-        DataCell(Text(student.gender)),
-        DataCell(Text(student.dob)),
-        DataCell(Text(student.contactNumber)),
-        DataCell(Text(student.parentName)),
-        DataCell(Text(student.address)),
-        DataCell(
-          Chip(
-            label: Text(student.status),
-            backgroundColor:
-                student.status == 'Active' ? Colors.green.shade100 : Colors.red.shade100,
-            labelStyle: TextStyle(
-                color: student.status == 'Active'
-                    ? Colors.green.shade800
-                    : Colors.red.shade800),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: Colors.grey[200],
+      endDrawer: _buildAddStudentDrawer(),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 24),
+            _buildControlPanel(),
+            const SizedBox(height: 24),
+            _buildDataTable(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Text(
+      '📋 Student Database',
+      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: Colors.black87,
+      ),
+    );
+  }
+
+  Widget _buildControlPanel() {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: 'Search by name or admission number...',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
           ),
         ),
-        DataCell(
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.visibility),
-                onPressed: () {},
-                tooltip: 'View',
-              ),
-              IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () {},
-                tooltip: 'Edit',
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete),
-                onPressed: () {},
-                tooltip: 'Delete',
-              ),
-            ],
+        const SizedBox(width: 16),
+        _buildFilterDropdown('Class', ['All', '10', '11', '12']),
+        const SizedBox(width: 16),
+        _buildFilterDropdown('Section', ['All', 'A', 'B', 'C']),
+        const SizedBox(width: 16),
+        _buildFilterDropdown('Status', ['All', 'Active', 'Inactive']),
+        const SizedBox(width: 24),
+        ElevatedButton.icon(
+          onPressed: () {
+            _scaffoldKey.currentState?.openEndDrawer();
+          },
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Add New Student'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFC9942B),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           ),
         ),
       ],
     );
   }
 
-  @override
-  bool get isRowCountApproximate => false;
-
-  @override
-  int get rowCount => _students.length;
-
-  @override
-  int get selectedRowCount => 0;
-}
-
-class _StudentDatabaseState extends State<StudentDatabase> {
-  final List<_Student> _students = [
-    _Student('001', 'John Doe', '1', '10 A', 'Male', '01/01/2010', '123-456-7890',
-        'Richard Doe', '123 Main St, Anytown, USA', 'Active'),
-    _Student('002', 'Jane Smith', '2', '10 B', 'Female', '05/10/2010', '098-765-4321',
-        'Robert Smith', '456 Oak Ave, Anytown, USA', 'Active'),
-    _Student('003', 'Peter Jones', '3', '11 A', 'Male', '12/03/2009', '111-222-3333',
-        'David Jones', '789 Pine Rd, Anytown, USA', 'Inactive'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 4,
-      margin: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(
+  Widget _buildFilterDropdown(String hint, List<String> items) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
+      child: DropdownButton<String>(
+        value: items.first,
+        onChanged: (String? newValue) {},
+        items: items.map<DropdownMenuItem<String>>((String value) {
+          return DropdownMenuItem<String>(value: value, child: Text(value));
+        }).toList(),
+        underline: const SizedBox.shrink(),
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    );
+  }
+
+  Widget _buildDataTable() {
+    return Expanded(
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(16),
+        shadowColor: Colors.black26,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+          ),
+          child: const Center(
+            child: Text(
+              'No student data available.',
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddStudentDrawer() {
+    return Drawer(
+      width: MediaQuery.of(context).size.width * 0.35,
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '📋 Student Database',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search by name or admission number...',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                _buildFilterDropdown('Class'),
-                const SizedBox(width: 16),
-                _buildFilterDropdown('Section'),
-                const SizedBox(width: 16),
-                _buildFilterDropdown('Status'),
-                const Spacer(),
-                ElevatedButton.icon(
-                  onPressed: () => _showAddStudentDialog(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add New Student'),
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 16),
-                  ),
-                ),
-              ],
+              'Add New Student',
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
             Expanded(
-              child: PaginatedDataTable(
-                header: const Text('Registered Students'),
-                rowsPerPage: 10,
-                columns: const [
-                  DataColumn(label: Text('Admission No')),
-                  DataColumn(label: Text('Student Name')),
-                  DataColumn(label: Text('Roll No')),
-                  DataColumn(label: Text('Class & Section')),
-                  DataColumn(label: Text('Gender')),
-                  DataColumn(label: Text('Date of Birth')),
-                  DataColumn(label: Text('Contact Number')),
-                  DataColumn(label: Text('Parent Name')),
-                  DataColumn(label: Text('Address')),
-                  DataColumn(label: Text('Status')),
-                  DataColumn(label: Text('Actions')),
-                ],
-                source: _StudentDataSource(_students),
-                showCheckboxColumn: false,
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    _buildTextField('Full Name', width: 200),
+                    _buildTextField('Admission No', width: 150),
+                    _buildTextField('Roll No', width: 100),
+                    _buildTextField('Class & Section', width: 150),
+                    _buildTextField('Gender', width: 120),
+                    _buildTextField('Date of Birth', width: 150),
+                    _buildTextField('Parent Name', width: 200),
+                    _buildTextField('Contact Number', width: 180),
+                    _buildTextField('Address', width: 300),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.upload_file, size: 16),
+                        label: const Text('Upload Photo'),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterDropdown(String hint) {
-    return SizedBox(
-      width: 150,
-      child: DropdownButtonFormField<String>(
-        decoration: InputDecoration(
-          labelText: 'Filter by $hint',
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        ),
-        items: ['All', 'Option 1', 'Option 2'].map((String value) {
-          return DropdownMenuItem<String>(
-            value: value,
-            child: Text(value),
-          );
-        }).toList(),
-        onChanged: (String? newValue) {},
-        initialValue: 'All',
-      ),
-    );
-  }
-
-  void _showAddStudentDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Add New Student'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                _buildTextField('Full Name'),
-                _buildTextField('Admission No'),
-                _buildTextField('Roll No'),
-                _buildTextField('Class & Section'),
-                _buildTextField('Gender'),
-                _buildTextField('Date of Birth'),
-                _buildTextField('Parent Name'),
-                _buildTextField('Contact Number'),
-                _buildTextField('Address'),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Upload Student Photo'),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFC9942B),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                  ),
+                  child: const Text('Add Student'),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                // Add student logic here
-                Navigator.of(context).pop();
-              },
-              child: const Text('Add Student'),
-            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _buildTextField(String label) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+  Widget _buildTextField(String label, {required double width}) {
+    return SizedBox(
+      width: width,
       child: TextFormField(
         decoration: InputDecoration(
           labelText: label,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
           ),
         ),
       ),

@@ -6,9 +6,7 @@ class ParentTeacherDiscussionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Parent-Teacher Discussion'),
-      ),
+      appBar: AppBar(title: const Text('Parent-Teacher Discussion')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

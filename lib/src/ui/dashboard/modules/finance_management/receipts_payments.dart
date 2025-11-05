@@ -6,9 +6,7 @@ class ReceiptsPaymentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Receipts & Payments'),
-      ),
+      appBar: AppBar(title: const Text('Receipts & Payments')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

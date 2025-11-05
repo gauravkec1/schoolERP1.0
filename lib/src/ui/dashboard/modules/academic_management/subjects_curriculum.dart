@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class SubjectsCurriculumScreen extends StatelessWidget {
@@ -14,7 +13,10 @@ class SubjectsCurriculumScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Subjects & Curriculum", style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              "Subjects & Curriculum",
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -36,11 +38,34 @@ class SubjectsCurriculumScreen extends StatelessWidget {
                 DataColumn(label: Text('Actions')),
               ],
               rows: [
-                _buildSubjectRow(context, 'Mathematics', 'MATH101', '10th Grade', 'Mr. Smith'),
-                _buildSubjectRow(context, 'Science', 'SCI101', '10th Grade', 'Ms. Jones'),
-                _buildSubjectRow(context, 'History', 'HIST101', '10th Grade', 'Mr. Davis'),
-                _buildSubjectRow(context, 'English', 'ENG101', '10th Grade', 'Ms. White'),
-
+                _buildSubjectRow(
+                  context,
+                  'Mathematics',
+                  'MATH101',
+                  '10th Grade',
+                  'Mr. Smith',
+                ),
+                _buildSubjectRow(
+                  context,
+                  'Science',
+                  'SCI101',
+                  '10th Grade',
+                  'Ms. Jones',
+                ),
+                _buildSubjectRow(
+                  context,
+                  'History',
+                  'HIST101',
+                  '10th Grade',
+                  'Mr. Davis',
+                ),
+                _buildSubjectRow(
+                  context,
+                  'English',
+                  'ENG101',
+                  '10th Grade',
+                  'Ms. White',
+                ),
               ],
             ),
           ],
@@ -49,18 +74,37 @@ class SubjectsCurriculumScreen extends StatelessWidget {
     );
   }
 
-  DataRow _buildSubjectRow(BuildContext context, String name, String code, String className, String teacher) {
-    return DataRow(cells: [
-      DataCell(Text(name)),
-      DataCell(Text(code)),
-      DataCell(Text(className)),
-      DataCell(Text(teacher)),
-      DataCell(Row(
-        children: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.edit), tooltip: "Edit"),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.delete), tooltip: "Delete", color: Colors.red),
-        ],
-      )),
-    ]);
+  DataRow _buildSubjectRow(
+    BuildContext context,
+    String name,
+    String code,
+    String className,
+    String teacher,
+  ) {
+    return DataRow(
+      cells: [
+        DataCell(Text(name)),
+        DataCell(Text(code)),
+        DataCell(Text(className)),
+        DataCell(Text(teacher)),
+        DataCell(
+          Row(
+            children: [
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.edit),
+                tooltip: "Edit",
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.delete),
+                tooltip: "Delete",
+                color: Colors.red,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

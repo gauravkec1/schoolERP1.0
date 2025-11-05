@@ -15,8 +15,8 @@ class _EnquiryEntry {
     'name': TextEditingController(),
     'parent_name': TextEditingController(),
     'contact': TextEditingController(),
-    'class': TextEditingController(),
   };
+  String? selectedClass;
   String? gender;
   DateTime? enquiryDate;
   bool isSubmitted = false;
@@ -35,9 +35,10 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   List<_EnquiryEntry> _filteredEnquiries = [];
   bool _isAddingNewEnquiry = false;
   bool _isEditing = false;
+  int? _editingIndex;
   final TextEditingController _searchController = TextEditingController();
 
-  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+  final List<FocusNode> _focusNodes = List.generate(3, (_) => FocusNode());
 
   @override
   void initState() {
@@ -62,8 +63,8 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     setState(() {
       _filteredEnquiries = _enquiries.where((enquiry) {
         final name = enquiry.controllers['name']!.text.toLowerCase();
-        final parentName =
-            enquiry.controllers['parent_name']!.text.toLowerCase();
+        final parentName = enquiry.controllers['parent_name']!.text
+            .toLowerCase();
         final contact = enquiry.controllers['contact']!.text.toLowerCase();
         return name.contains(query) ||
             parentName.contains(query) ||
@@ -99,15 +100,17 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             TextButton(
               child: const Text('Delete'),
               onPressed: () {
-                final bool wasAddingNew =
-                    index == 0 && !_enquiries[index].isSubmitted;
-                _enquiries[index].dispose();
+                final entry = _enquiries[index];
+                final bool wasAddingNew = !entry.isSubmitted;
+
+                entry.dispose();
                 setState(() {
                   _enquiries.removeAt(index);
                   if (wasAddingNew) {
                     _isAddingNewEnquiry = false;
-                  } else {
+                  } else if (_editingIndex == index) {
                     _isEditing = false;
+                    _editingIndex = null;
                   }
                   _filterEnquiries();
                 });
@@ -123,7 +126,10 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   void _editEnquiry(int index) {
     setState(() {
       _isEditing = true;
-      _enquiries[index].isSubmitted = false;
+      _editingIndex = index;
+      final entry = _enquiries.removeAt(index);
+      entry.isSubmitted = false;
+      _enquiries.insert(0, entry);
       _focusNodes[0].requestFocus();
     });
   }
@@ -140,22 +146,22 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
       }
     });
 
-    if (entry.gender == null) {
+    if (entry.selectedClass == null || entry.gender == null) {
       allFieldsValid = false;
     }
 
     if (!allFieldsValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please fill all fields.')));
       return;
     }
 
     final contactNumber = entry.controllers['contact']!.text;
     if (contactNumber.length != 10 || contactNumber.startsWith('0')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid contact number.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Invalid contact number.')));
       return;
     }
 
@@ -169,27 +175,38 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text(
-              'Enquiry for ${entry.controllers['name']!.text} updated.')),
+        content: Text(
+          'Enquiry for ${entry.controllers['name']!.text} updated.',
+        ),
+      ),
     );
 
     setState(() {
       entry.isSubmitted = true;
+      final updatedEntry = _enquiries.removeAt(index);
+      _enquiries.add(updatedEntry);
+
       if (_isAddingNewEnquiry) {
         _isAddingNewEnquiry = false;
-      } else {
-        _isEditing = false;
       }
+      if (_isEditing) {
+        _isEditing = false;
+        _editingIndex = null;
+      }
+
       _filterEnquiries();
     });
   }
 
   String _toCamelCase(String text) {
     if (text.isEmpty) return '';
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return '';
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
+    return text
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return '';
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
   }
 
   @override
@@ -216,7 +233,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
               } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
                 final previousFocusIndex =
                     (focusedIndex - 1 + _focusNodes.length) %
-                        _focusNodes.length;
+                    _focusNodes.length;
                 _focusNodes[previousFocusIndex].requestFocus();
               }
             }
@@ -267,29 +284,36 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 0,
+                  ),
                 ),
                 style: GoogleFonts.poppins(fontSize: 13),
               ),
             ),
             const SizedBox(width: 16),
             ElevatedButton.icon(
-              onPressed: _isAddingNewEnquiry || _isEditing ? null : _addNewEnquiry,
+              onPressed: _isAddingNewEnquiry || _isEditing
+                  ? null
+                  : _addNewEnquiry,
               icon: const Icon(Icons.add, size: 16, color: Colors.white),
               label: Text(
                 'New Enquiry',
                 style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
-                    fontSize: 13),
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                  fontSize: 13,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isAddingNewEnquiry || _isEditing
                     ? Colors.grey
                     : const Color(0xFF007A7A),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -304,19 +328,21 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   }
 
   Widget _buildDataTable() {
-    final enquiriesToShow =
-        _searchController.text.isEmpty ? _enquiries : _filteredEnquiries;
+    final enquiriesToShow = _searchController.text.isEmpty
+        ? _enquiries
+        : _filteredEnquiries;
     return Container(
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(10),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
-            )
-          ]),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
@@ -340,12 +366,10 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             DataColumn(label: Text('Enquiry Date')),
             DataColumn(label: Text('Actions')),
           ],
-          rows: enquiriesToShow
-              .asMap()
-              .entries
-              .map((entry) => _buildDataRow(
-                  _enquiries.indexOf(entry.value), entry.value))
-              .toList(),
+          rows: enquiriesToShow.asMap().entries.map((entry) {
+            final originalIndex = _enquiries.indexOf(entry.value);
+            return _buildDataRow(originalIndex, entry.value);
+          }).toList(),
         ),
       ),
     );
@@ -355,33 +379,46 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     final isSubmitted = enquiryData.isSubmitted;
     return DataRow(
       cells: [
-        DataCell(Text(isSubmitted
-            ? '${_enquiries.where((e) => e.isSubmitted).toList().indexOf(enquiryData) + 1}'
-            : '*')),
+        DataCell(
+          Text(
+            isSubmitted
+                ? '${_enquiries.where((e) => e.isSubmitted).toList().indexOf(enquiryData) + 1}'
+                : '*',
+          ),
+        ),
         isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['name']!.text)
-            : _buildEditableCell(enquiryData.controllers['name']!,
-                _focusNodes[0]),
+            : _buildEditableCell(
+                enquiryData.controllers['name']!,
+                _focusNodes[0],
+              ),
         isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['parent_name']!.text)
-            : _buildEditableCell(enquiryData.controllers['parent_name']!,
-                _focusNodes[1]),
+            : _buildEditableCell(
+                enquiryData.controllers['parent_name']!,
+                _focusNodes[1],
+              ),
         isSubmitted
             ? _buildReadOnlyCell(enquiryData.controllers['contact']!.text)
-            : _buildEditableCell(enquiryData.controllers['contact']!,
-                _focusNodes[2]),
+            : _buildEditableCell(
+                enquiryData.controllers['contact']!,
+                _focusNodes[2],
+              ),
         isSubmitted
-            ? _buildReadOnlyCell(enquiryData.controllers['class']!.text)
-            : _buildEditableCell(enquiryData.controllers['class']!,
-                _focusNodes[3]),
+            ? _buildReadOnlyCell(enquiryData.selectedClass ?? '')
+            : DataCell(_buildClassDropdown(enquiryData)),
         isSubmitted
             ? _buildReadOnlyCell(enquiryData.gender ?? '')
             : DataCell(_buildGenderDropdown(enquiryData)),
-        DataCell(Text(enquiryData.enquiryDate == null
-            ? (isSubmitted
-                ? DateFormat('dd/MM/yyyy').format(DateTime.now())
-                : 'Not Set')
-            : DateFormat('dd/MM/yyyy').format(enquiryData.enquiryDate!))),
+        DataCell(
+          Text(
+            enquiryData.enquiryDate == null
+                ? (isSubmitted
+                      ? DateFormat('dd/MM/yyyy').format(DateTime.now())
+                      : 'Not Set')
+                : DateFormat('dd/MM/yyyy').format(enquiryData.enquiryDate!),
+          ),
+        ),
         DataCell(
           Row(
             children: [
@@ -418,7 +455,9 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
   }
 
   DataCell _buildEditableCell(
-      TextEditingController controller, FocusNode focusNode) {
+    TextEditingController controller,
+    FocusNode focusNode,
+  ) {
     return DataCell(
       SizedBox(
         width: 120,
@@ -430,8 +469,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             color: const Color(0xFF4A5568),
           ),
           decoration: InputDecoration(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 10),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10),
             filled: true,
             fillColor: const Color(0xFFEFF1F3),
             border: OutlineInputBorder(
@@ -441,7 +479,9 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(6),
               borderSide: const BorderSide(
-                  color: Color(0xFF007A7A), width: 1.5),
+                color: Color(0xFF007A7A),
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -465,17 +505,47 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
     );
   }
 
+  Widget _buildClassDropdown(_EnquiryEntry entry) {
+    return DropdownButton<String>(
+      value: entry.selectedClass,
+      hint: const Text('Select Class'),
+      items:
+          <String>[
+            'Nursery',
+            'LKG',
+            'UKG',
+            '1st',
+            '2nd',
+            '3rd',
+            '4th',
+            '5th',
+            '6th',
+            '7th',
+            '8th',
+            '9th',
+            '10th',
+            '11th',
+            '12th',
+          ].map<DropdownMenuItem<String>>((String value) {
+            return DropdownMenuItem<String>(value: value, child: Text(value));
+          }).toList(),
+      onChanged: (String? newValue) {
+        setState(() {
+          entry.selectedClass = newValue;
+        });
+      },
+    );
+  }
+
   Widget _buildGenderDropdown(_EnquiryEntry entry) {
     return DropdownButton<String>(
       value: entry.gender,
       hint: const Text('Select Gender'),
       items: <String>['Male', 'Female', 'Transgender']
           .map<DropdownMenuItem<String>>((String value) {
-        return DropdownMenuItem<String>(
-          value: value,
-          child: Text(value),
-        );
-      }).toList(),
+            return DropdownMenuItem<String>(value: value, child: Text(value));
+          })
+          .toList(),
       onChanged: (String? newValue) {
         setState(() {
           entry.gender = newValue;
@@ -489,11 +559,7 @@ class _StudentEnquiryState extends State<StudentEnquiry> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.edit_note_rounded,
-            size: 80,
-            color: Colors.grey.shade300,
-          ),
+          Icon(Icons.edit_note_rounded, size: 80, color: Colors.grey.shade300),
           const SizedBox(height: 20),
           Text(
             'No Enquiries Yet',

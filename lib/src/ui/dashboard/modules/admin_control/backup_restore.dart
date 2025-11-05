@@ -5,8 +5,6 @@ class BackupRestore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Admin Control > Backup & Restore'),
-    );
+    return const Center(child: Text('Admin Control > Backup & Restore'));
   }
 }

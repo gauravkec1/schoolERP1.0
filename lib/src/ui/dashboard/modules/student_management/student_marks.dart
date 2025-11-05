@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class StudentMarksScreen extends StatelessWidget {
@@ -7,10 +6,7 @@ class StudentMarksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Text(
-        'Student Marks & Results',
-        style: TextStyle(fontSize: 24),
-      ),
+      child: Text('Student Marks & Results', style: TextStyle(fontSize: 24)),
     );
   }
 }

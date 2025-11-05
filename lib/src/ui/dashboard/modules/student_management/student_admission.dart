@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class StudentAdmission extends StatelessWidget {
@@ -15,7 +14,10 @@ class StudentAdmission extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Student Admission", style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                "Student Admission",
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 16),
               _buildSectionTitle(context, "Personal Info"),
               const SizedBox(height: 8),

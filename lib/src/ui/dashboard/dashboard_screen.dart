@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:myapp/src/ui/dashboard/modules/dashboard_home.dart';
 import 'sidebar.dart';

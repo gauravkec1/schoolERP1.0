@@ -6,9 +6,7 @@ class ClassSubjectAssignmentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Class & Subject Assignments'),
-      ),
+      appBar: AppBar(title: const Text('Class & Subject Assignments')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

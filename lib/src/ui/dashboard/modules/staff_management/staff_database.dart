@@ -6,9 +6,7 @@ class StaffDatabaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Staff Database'),
-      ),
+      appBar: AppBar(title: const Text('Staff Database')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

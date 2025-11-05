@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class StudentAttendance extends StatelessWidget {
@@ -14,7 +13,10 @@ class StudentAttendance extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Student Attendance", style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              "Student Attendance",
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -51,14 +53,18 @@ class StudentAttendance extends StatelessWidget {
                   DataColumn(label: Text('Attendance')),
                 ],
                 rows: const [
-                  DataRow(cells: [
-                    DataCell(Text('John Doe')),
-                    DataCell(Text('Present')),
-                  ]),
-                  DataRow(cells: [
-                    DataCell(Text('Jane Smith')),
-                    DataCell(Text('Absent')),
-                  ]),
+                  DataRow(
+                    cells: [
+                      DataCell(Text('John Doe')),
+                      DataCell(Text('Present')),
+                    ],
+                  ),
+                  DataRow(
+                    cells: [
+                      DataCell(Text('Jane Smith')),
+                      DataCell(Text('Absent')),
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -6,9 +6,7 @@ class SalaryPayrollScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Salary & Payroll'),
-      ),
+      appBar: AppBar(title: const Text('Salary & Payroll')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

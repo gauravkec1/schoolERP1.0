@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class FinanceManagementScreen extends StatelessWidget {
@@ -8,8 +7,6 @@ class FinanceManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text('Finance Management: \$selectedSubModule'),
-    );
+    return Center(child: Text('Finance Management: \$selectedSubModule'));
   }
 }

@@ -6,9 +6,7 @@ class FeesManagementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Fees Management'),
-      ),
+      appBar: AppBar(title: const Text('Fees Management')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

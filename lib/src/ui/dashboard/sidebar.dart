@@ -200,7 +200,11 @@ class SidebarState extends State<Sidebar> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _buildSidebarItem(Icons.dashboard, 'Dashboard', 'Dashboard'),
+                    _buildSidebarItem(
+                      Icons.dashboard,
+                      'Dashboard',
+                      'Dashboard',
+                    ),
                     _buildExpandableSidebarItem(
                       icon: Icons.people,
                       title: 'Student Management',
@@ -315,14 +319,18 @@ class SidebarState extends State<Sidebar> {
                       icon: Icons.memory,
                       title: 'IoT Management',
                       subItems: {
-                        'Smart Attendance (RFID / Face ID)': Icons.sensor_door_rounded,
+                        'Smart Attendance (RFID / Face ID)':
+                            Icons.sensor_door_rounded,
                         'Smart Bell System': Icons.alarm_rounded,
                         'Energy Monitoring': Icons.bolt_rounded,
                         'Air Quality & Temperature': Icons.thermostat_rounded,
-                        'Smart Lighting & Fan Control': Icons.light_mode_rounded,
+                        'Smart Lighting & Fan Control':
+                            Icons.light_mode_rounded,
                         'Security & CCTV Monitoring': Icons.videocam_rounded,
-                        'Water Level & Usage Tracking': Icons.water_drop_rounded,
-                        'Device Maintenance & Alerts': Icons.warning_amber_rounded,
+                        'Water Level & Usage Tracking':
+                            Icons.water_drop_rounded,
+                        'Device Maintenance & Alerts':
+                            Icons.warning_amber_rounded,
                         'IoT Analytics Dashboard': Icons.bar_chart_rounded,
                       },
                     ),
@@ -349,7 +357,7 @@ class SidebarState extends State<Sidebar> {
                 ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );
@@ -463,11 +471,7 @@ class SidebarState extends State<Sidebar> {
                       padding: const EdgeInsets.fromLTRB(40, 12, 20, 12),
                       child: Row(
                         children: [
-                          Icon(
-                            subIcon,
-                            size: 16,
-                            color: Colors.white54,
-                          ),
+                          Icon(subIcon, size: 16, color: Colors.white54),
                           const SizedBox(width: 15),
                           Expanded(
                             child: Text(

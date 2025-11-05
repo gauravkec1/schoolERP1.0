@@ -5,8 +5,6 @@ class NotificationSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Admin Control > Notification Settings'),
-    );
+    return const Center(child: Text('Admin Control > Notification Settings'));
   }
 }

@@ -5,8 +5,6 @@ class EnergyMonitoring extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('IoT Management > Energy Monitoring'),
-    );
+    return const Center(child: Text('IoT Management > Energy Monitoring'));
   }
 }
