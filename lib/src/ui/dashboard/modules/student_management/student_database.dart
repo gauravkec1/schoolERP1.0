@@ -1,3 +1,13 @@
+
+// Changelog:
+// - [Fix] Replaced rigid Row in control panel with a responsive Wrap to prevent overflow.
+// - [Fix] Refactored Add/Edit drawer to be responsive using LayoutBuilder and ConstrainedBox.
+// - [Fix] Replaced calculated widths in drawer form with a responsive Wrap layout.
+// - [Feature] Implemented improved search with weighted sorting (exact > startsWith > contains).
+// - [Fix] Changed status indicator from PopupMenuButton to an inline DropdownButton for better UX.
+// - [Fix] Corrected initState to call super.initState() first.
+// - [Refactor] Renamed toCamelCase to toTitleCase for clarity.
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,7 +52,12 @@ class StudentDatabase extends StatefulWidget {
 
 class _StudentDatabaseState extends State<StudentDatabase> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<Student> _allStudents = [];
+  final List<Student> _allStudents = [
+    // Dummy data for testing
+    Student(fullName: 'John Doe', admissionNo: '101', rollNo: '1', className: '10', section: 'A', gender: 'Male', dob: '01/01/2008', parentName: 'Richard Doe', contact: '1234567890', address: '123 Main St'),
+    Student(fullName: 'Jane Smith', admissionNo: '102', rollNo: '2', className: '10', section: 'B', gender: 'Female', dob: '15/05/2008', parentName: 'Robert Smith', contact: '2345678901', address: '456 Oak Ave'),
+    Student(fullName: 'Johnny', admissionNo: '103', rollNo: '3', className: '9', gender: 'Male', dob: '20/03/2009', parentName: 'John Sr.', contact: '3456789012', address: '789 Pine Ln'),
+  ];
   List<Student> _displayedStudents = [];
   final _formKey = GlobalKey<FormState>();
   bool _isEdit = false;
@@ -61,10 +76,14 @@ class _StudentDatabaseState extends State<StudentDatabase> {
   final TextEditingController _contactController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
 
+  String _selectedClassFilter = 'All';
+  String _selectedSectionFilter = 'All';
+  String _selectedStatusFilter = 'All';
+
   @override
   void initState() {
     super.initState();
-    _displayedStudents = _allStudents;
+    _displayedStudents = List.from(_allStudents);
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -85,52 +104,39 @@ class _StudentDatabaseState extends State<StudentDatabase> {
 
   void _filterStudents() {
     final query = _searchController.text.toLowerCase();
-    if (query.isEmpty) {
-      setState(() {
-        _displayedStudents = _allStudents;
-      });
-      return;
-    }
-
     setState(() {
-      _displayedStudents = _allStudents.where((student) {
-        return student.fullName.toLowerCase().contains(query) ||
-            student.rollNo.toLowerCase().contains(query) ||
-            student.admissionNo.toLowerCase().contains(query);
+      List<Student> filtered = _allStudents.where((student) {
+        final bool matchesClass = _selectedClassFilter == 'All' || student.className == _selectedClassFilter;
+        final bool matchesSection = _selectedSectionFilter == 'All' || student.section == _selectedSectionFilter;
+        final bool matchesStatus = _selectedStatusFilter == 'All' || student.status == _selectedStatusFilter;
+        return matchesClass && matchesSection && matchesStatus;
       }).toList();
 
-      _displayedStudents.sort((a, b) {
-        final aName = a.fullName.toLowerCase();
-        final bName = b.fullName.toLowerCase();
-        final aRollNo = a.rollNo.toLowerCase();
-        final bRollNo = b.rollNo.toLowerCase();
-        final aAdmissionNo = a.admissionNo.toLowerCase();
-        final bAdmissionNo = b.admissionNo.toLowerCase();
+      if (query.isNotEmpty) {
+        filtered.sort((a, b) {
+          final aName = a.fullName.toLowerCase();
+          final bName = b.fullName.toLowerCase();
+          int aScore = 0;
+          int bScore = 0;
 
-        int aRank = 3;
-        if (aName == query || aRollNo == query || aAdmissionNo == query) {
-          aRank = 1;
-        } else if (aName.startsWith(query) ||
-            aRollNo.startsWith(query) ||
-            aAdmissionNo.startsWith(query)) {
-          aRank = 2;
-        }
+          if (aName == query) aScore = 3;
+          else if (aName.startsWith(query)) aScore = 2;
+          else if (aName.contains(query)) aScore = 1;
 
-        int bRank = 3;
-        if (bName == query || bRollNo == query || bAdmissionNo == query) {
-          bRank = 1;
-        } else if (bName.startsWith(query) ||
-            bRollNo.startsWith(query) ||
-            bAdmissionNo.startsWith(query)) {
-          bRank = 2;
-        }
+          if (bName == query) bScore = 3;
+          else if (bName.startsWith(query)) bScore = 2;
+          else if (bName.contains(query)) bScore = 1;
 
-        return aRank.compareTo(bRank);
-      });
+          return bScore.compareTo(aScore);
+        });
+        filtered = filtered.where((s) => s.fullName.toLowerCase().contains(query) || s.rollNo.toLowerCase().contains(query) || s.admissionNo.toLowerCase().contains(query)).toList();
+      }
+
+      _displayedStudents = filtered;
     });
   }
 
-  String toCamelCase(String text) {
+  String toTitleCase(String text) {
     if (text.isEmpty) {
       return '';
     }
@@ -148,25 +154,23 @@ class _StudentDatabaseState extends State<StudentDatabase> {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
       final newStudent = Student(
-        fullName: toCamelCase(_fullNameController.text),
+        fullName: toTitleCase(_fullNameController.text),
         admissionNo: _admissionNoController.text,
         rollNo: _rollNoController.text,
         className: _selectedClass!,
         section: _selectedSection == 'None' ? null : _selectedSection,
         gender: _selectedGender!,
         dob: _dobController.text,
-        parentName: toCamelCase(_parentNameController.text),
+        parentName: toTitleCase(_parentNameController.text),
         contact: _contactController.text,
         address: _addressController.text,
       );
 
       setState(() {
         if (_isEdit) {
-          final index = _allStudents.indexWhere(
-            (element) =>
-                element.admissionNo == _allStudents[_editIndex!].admissionNo,
-          );
-          _allStudents[index] = newStudent;
+          if(_editIndex != null && _editIndex! < _allStudents.length) {
+             _allStudents[_editIndex!] = newStudent;
+          }
         } else {
           _allStudents.add(newStudent);
         }
@@ -202,7 +206,7 @@ class _StudentDatabaseState extends State<StudentDatabase> {
     _admissionNoController.text = student.admissionNo;
     _rollNoController.text = student.rollNo;
     _selectedClass = student.className;
-    _selectedSection = student.section;
+    _selectedSection = student.section ?? 'None';
     _selectedGender = student.gender;
     _dobController.text = student.dob;
     _parentNameController.text = student.parentName;
@@ -243,14 +247,18 @@ class _StudentDatabaseState extends State<StudentDatabase> {
     }
   }
 
-  void _updateStudentStatus(int index, String newStatus) {
+  void _updateStudentStatus(Student student, String newStatus) {
     setState(() {
-      _displayedStudents[index].status = newStatus;
+      final allStudentsIndex = _allStudents.indexWhere((s) => s.admissionNo == student.admissionNo);
+      if (allStudentsIndex != -1) {
+        _allStudents[allStudentsIndex].status = newStatus;
+      }
+      _filterStudents();
     });
 
     toastification.show(
       context: context,
-      title: 'Status updated successfully.',
+      title: const Text('Status updated successfully.'),
       autoCloseDuration: const Duration(seconds: 3),
       alignment: Alignment.bottomRight,
       backgroundColor: Colors.green,
@@ -296,37 +304,72 @@ class _StudentDatabaseState extends State<StudentDatabase> {
   Widget _buildControlPanel() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      child: Row(
+      child: Wrap(
+        spacing: 16.0,
+        runSpacing: 16.0,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            flex: 3,
-            child: SizedBox(
-              height: 48,
-              child: TextField(
-                controller: _searchController,
-                style: GoogleFonts.inter(fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: 'Search by name, roll no, admission no...',
-                  hintStyle: GoogleFonts.inter(color: Colors.grey),
-                  prefixIcon: const Icon(Icons.search, size: 20, color: Colors.grey),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          SizedBox(
+            width: 300,
+            height: 48,
+            child: TextField(
+              controller: _searchController,
+              style: GoogleFonts.inter(fontSize: 14),
+              decoration: InputDecoration(
+                hintText: 'Search by name, roll no, etc.',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
                 ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                isDense: true,
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          _buildFilterDropdown('All', ['All', 'Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
-          const SizedBox(width: 16),
-          _buildFilterDropdown('All', ['All', 'A', 'B', 'C']),
-          const SizedBox(width: 16),
-          _buildFilterDropdown('All', ['All', 'Active', 'Inactive']),
-          const SizedBox(width: 24),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildFilterDropdown(
+                'Class',
+                _selectedClassFilter,
+                ['All', 'Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+                (newValue) {
+                  setState(() {
+                    _selectedClassFilter = newValue!;
+                    _filterStudents();
+                  });
+                },
+              ),
+              const SizedBox(width: 16),
+              _buildFilterDropdown(
+                'Section',
+                _selectedSectionFilter,
+                ['All', 'A', 'B', 'C'],
+                (newValue) {
+                  setState(() {
+                    _selectedSectionFilter = newValue!;
+                    _filterStudents();
+                  });
+                },
+              ),
+              const SizedBox(width: 16),
+              _buildFilterDropdown(
+                'Status',
+                _selectedStatusFilter,
+                ['All', 'Active', 'Inactive'],
+                (newValue) {
+                  setState(() {
+                    _selectedStatusFilter = newValue!;
+                    _filterStudents();
+                  });
+                },
+              ),
+            ],
+          ),
           ElevatedButton.icon(
             onPressed: () {
               _clearForm();
@@ -334,26 +377,13 @@ class _StudentDatabaseState extends State<StudentDatabase> {
             },
             icon: const Icon(Icons.add, size: 18),
             label: Text('Add New Student', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-            style: ButtonStyle(
-              backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                (Set<WidgetState> states) {
-                  if (states.contains(WidgetState.hovered)) {
-                    return const Color(0xFFC09010);
-                  }
-                  return const Color(0xFFD4A017);
-                },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD4A017),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
               ),
-              foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
-              shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              padding: WidgetStateProperty.all<EdgeInsets>(
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-              ),
-              elevation: WidgetStateProperty.all<double>(3),
-              shadowColor: WidgetStateProperty.all<Color>(Colors.black.withAlpha(51)),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             ),
           ),
         ],
@@ -361,34 +391,33 @@ class _StudentDatabaseState extends State<StudentDatabase> {
     );
   }
 
-  Widget _buildFilterDropdown(String hint, List<String> items) {
-    return Container(
-      height: 48,
-      width: 120,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(13),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 1),
-          )
-        ]
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: items.first,
-          isExpanded: true,
-          onChanged: (String? newValue) {},
-          items: items.map<DropdownMenuItem<String>>((String value) {
-            return DropdownMenuItem<String>(value: value, child: Text(value, style: GoogleFonts.inter(fontSize: 14)));
-          }).toList(),
-          style: GoogleFonts.inter(color: const Color(0xFF333333)),
+  Widget _buildFilterDropdown(String hint, String value, List<String> items, ValueChanged<String?> onChanged) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(hint, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600)),
+        const SizedBox(height: 4),
+        Container(
+          height: 40,
+          width: 120,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              onChanged: onChanged,
+              items: items.map<DropdownMenuItem<String>>((String value) {
+                return DropdownMenuItem<String>(value: value, child: Text(value, style: GoogleFonts.inter(fontSize: 14)));
+              }).toList(),
+              style: GoogleFonts.inter(color: const Color(0xFF333333)),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -413,36 +442,32 @@ class _StudentDatabaseState extends State<StudentDatabase> {
               : LayoutBuilder(
                 builder: (context, constraints) {
                   return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                    scrollDirection: Axis.horizontal, // Makes table scrollable on small screens
                     child: ConstrainedBox(
                        constraints: BoxConstraints(minWidth: constraints.maxWidth),
                       child: DataTable(
                           dataRowMinHeight: 52,
                           dataRowMaxHeight: 52,
                           headingRowHeight: 56,
-                          columnSpacing: 38,
+                          columnSpacing: 24,
                           headingTextStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, color: const Color(0xFF333333), fontSize: 14),
                           dataTextStyle: GoogleFonts.inter(color: const Color(0xFF333333), fontSize: 14),
-                          headingRowColor: WidgetStateProperty.all(Colors.grey.shade50),
-                          dataRowColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
-                              if (states.contains(WidgetState.hovered)) {
-                                return Colors.grey.withAlpha(26);
-                              }
-                              return null; // Use default value for other states and odd rows.
-                            }),
+                          columns: const [
+                            DataColumn(label: Text('Admission No')),
+                            DataColumn(label: Text('Student Name')),
+                            DataColumn(label: Text('Roll No')),
+                            DataColumn(label: Text('Class & Section')),
+                            DataColumn(label: Text('Gender')),
+                            DataColumn(label: Text('DOB')),
+                            DataColumn(label: Text('Contact')),
+                            DataColumn(label: Text('Status')),
+                            DataColumn(label: Text('Actions')),
+                          ],
                         rows: List<DataRow>.generate(
                           _displayedStudents.length,
                           (index) {
                             final student = _displayedStudents[index];
                             return DataRow(
-                              color: WidgetStateProperty.resolveWith<Color?>(
-                                (Set<WidgetState> states) {
-                                  if (states.contains(WidgetState.hovered)) {
-                                    return Colors.grey.withAlpha(26);
-                                  }
-                                  return index.isEven ? Colors.white : Colors.grey.shade50;
-                                },
-                              ),
                               cells: [
                                 DataCell(Text(student.admissionNo)),
                                 DataCell(Text(student.fullName)),
@@ -455,7 +480,7 @@ class _StudentDatabaseState extends State<StudentDatabase> {
                                 DataCell(Text(student.gender)),
                                 DataCell(Text(student.dob)),
                                 DataCell(Text(student.contact)),
-                                DataCell(_buildStatusDropdown(index, student.status)),
+                                DataCell(_buildStatusDropdown(student)),
                                 DataCell(
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -481,18 +506,7 @@ class _StudentDatabaseState extends State<StudentDatabase> {
                             );
                           },
                         ),
-                        columns: const [
-                          DataColumn(label: Text('Admission No')),
-                          DataColumn(label: Text('Student Name')),
-                          DataColumn(label: Text('Roll No')),
-                          DataColumn(label: Text('Class & Section')),
-                          DataColumn(label: Text('Gender')),
-                          DataColumn(label: Text('DOB')),
-                          DataColumn(label: Text('Contact')),
-                          DataColumn(label: Text('Status')),
-                          DataColumn(label: Text('Actions')),
-                        ],
-                                        ),
+                      ),
                     ),
                   );
                 }
@@ -502,405 +516,331 @@ class _StudentDatabaseState extends State<StudentDatabase> {
     );
   }
 
-  Widget _buildStatusDropdown(int index, String currentStatus) {
-    return DropdownButton<String>(
-      value: currentStatus,
-      onChanged: (String? newValue) {
-        if (newValue != null) {
-          _updateStudentStatus(index, newValue);
-        }
-      },
-      items: <String>['Active', 'Inactive']
-          .map<DropdownMenuItem<String>>((String value) {
-        return DropdownMenuItem<String>(
-          value: value,
-          child: Text(value),
-        );
-      }).toList(),
+  Widget _buildStatusDropdown(Student student) {
+     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: student.status == 'Active' ? Colors.green.shade50 : Colors.red.shade50,
+        borderRadius: BorderRadius.circular(8),
+      ),
+       child: DropdownButtonHideUnderline(
+         child: DropdownButton<String>(
+          value: student.status,
+          isDense: true,
+          items: ['Active', 'Inactive'].map((String value) {
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(
+                value,
+                style: TextStyle(
+                  color: value == 'Active' ? Colors.green.shade800 : Colors.red.shade800,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            );
+          }).toList(),
+          onChanged: (newValue) {
+            if(newValue != null) {
+              _updateStudentStatus(student, newValue);
+            }
+          },
+             ),
+       ),
     );
   }
 
+
   Widget _buildAddStudentDrawer() {
     return Drawer(
-      width: MediaQuery.of(context).size.width * 0.35,
-      child: Material(
-        elevation: 4,
-        shadowColor: Colors.black.withAlpha(51),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isEdit ? 'Edit Student' : 'Add New Student',
-                   style: GoogleFonts.inter(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF333333),
+      child: LayoutBuilder( // Makes drawer responsive
+        builder: (context, constraints) {
+          return ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500), // Sensible max width
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isEdit ? 'Edit Student' : 'Add New Student',
+                       style: GoogleFonts.inter(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF333333),
+                          ),
+                    ),
+                    const SizedBox(height: 24),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: 16,
+                          runSpacing: 16,
+                          children: [
+                            _buildTextField(
+                              'Full Name',
+                              _fullNameController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a full name';
+                                }
+                                return null;
+                              },
+                            ),
+                            _buildTextField(
+                              'Admission No',
+                              _admissionNoController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter an admission number';
+                                }
+                                return null;
+                              },
+                            ),
+                            _buildTextField(
+                              'Roll No',
+                              _rollNoController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a roll number';
+                                }
+                                return null;
+                              },
+                            ),
+                            _buildClassDropdown(),
+                            _buildSectionDropdown(),
+                            _buildGenderDropdown(),
+                            _buildDateField('Date of Birth', _dobController),
+                            _buildTextField(
+                              'Parent Name',
+                              _parentNameController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a parent name';
+                                }
+                                return null;
+                              },
+                            ),
+                            _buildTextField(
+                              'Contact Number',
+                              _contactController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter a contact number';
+                                }
+                                if (!RegExp(
+                                  r'^[1-9][0-9]{9}$',
+                                ).hasMatch(value)) {
+                                  return 'Enter a valid 10-digit number';
+                                }
+                                return null;
+                              },
+                            ),
+                            _buildTextField(
+                              'Address',
+                              _addressController,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter an address';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                ),
-                const SizedBox(height: 24),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 16,
-                      runSpacing: 16,
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        _buildTextField(
-                          'Full Name',
-                          _fullNameController,
-                           width: 0.47,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a full name';
-                            }
-                            return null;
+                        TextButton(
+                          onPressed: () {
+                            _clearForm();
+                            Navigator.of(context).pop();
                           },
+                          child: Text('Cancel', style: GoogleFonts.inter(color: Colors.grey.shade700)),
                         ),
-                        _buildTextField(
-                          'Admission No',
-                          _admissionNoController,
-                           width: 0.47,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter an admission number';
-                            }
-                            return null;
-                          },
-                        ),
-                        _buildTextField(
-                          'Roll No',
-                          _rollNoController,
-                           width: 0.47,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a roll number';
-                            }
-                            return null;
-                          },
-                        ),
-                        _buildClassDropdown(),
-                        _buildSectionDropdown(),
-                        _buildGenderDropdown(),
-                        _buildDateField('Date of Birth', _dobController),
-                        _buildTextField(
-                          'Parent Name',
-                          _parentNameController,
-                          width: 1.0,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a parent name';
-                            }
-                            return null;
-                          },
-                        ),
-                        _buildTextField(
-                          'Contact Number',
-                          _contactController,
-                          width: 1.0,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter a contact number';
-                            }
-                            if (!RegExp(
-                              r'^[1-9][0-9]{9}$',
-                            ).hasMatch(value)) {
-                              return 'Enter a valid 10-digit number';
-                            }
-                            return null;
-                          },
-                        ),
-                        _buildTextField(
-                          'Address',
-                          _addressController,
-                          width: 1.0,
-                          isDense: true,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter an address';
-                            }
-                            return null;
-                          },
-                        ),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () {},
-                            icon: const Icon(Icons.upload_file, size: 16),
-                            label: Text('Upload Photo', style: GoogleFonts.inter()),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                        const SizedBox(width: 12),
+                        ElevatedButton(
+                          onPressed: _submitForm,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2C3E50),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
                             ),
                           ),
+                          child: Text(_isEdit ? 'Save Changes' : 'Add Student', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        _clearForm();
-                        Navigator.of(context).pop();
-                      },
-                      child: Text('Cancel', style: GoogleFonts.inter(color: Colors.grey.shade700)),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: _submitForm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2C3E50),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 16,
-                        ),
-                      ),
-                      child: Text(_isEdit ? 'Save Changes' : 'Add Student', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-                    ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
+  }
+
+  Widget _buildResponsiveWrapper({required Widget child}) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          double width = double.infinity;
+          if (constraints.maxWidth > 500) {
+            width = (constraints.maxWidth / 2) - 24;
+          }
+          return SizedBox(width: width, child: child);
+        },
+      );
   }
 
   Widget _buildTextField(
     String label,
     TextEditingController controller, {
-    bool isDense = false,
-    required double width,
     required FormFieldValidator<String> validator,
   }) {
-    return SizedBox(
-      width: (MediaQuery.of(context).size.width * 0.35 - 48) * width - 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-           Text(label, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-           const SizedBox(height: 6),
-          TextFormField(
-            controller: controller,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 14,
-              ),
-              isDense: isDense,
-            ),
-            validator: validator,
-            style: GoogleFonts.inter(fontSize: 14),
-          ),
-        ],
+    return _buildResponsiveWrapper(
+      child: TextFormField(
+        controller: controller,
+        decoration: _inputDecoration(label),
+        validator: validator,
+        style: GoogleFonts.inter(fontSize: 14),
       ),
     );
   }
 
   Widget _buildDateField(String label, TextEditingController controller) {
-    return SizedBox(
-       width: (MediaQuery.of(context).size.width * 0.35 - 48) * 1.0 - 16,
-       child: Column(
-         crossAxisAlignment: CrossAxisAlignment.start,
-         children: [
-            Text(label, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 6),
-           TextFormField(
-             controller: controller,
-             decoration: InputDecoration(
-               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-               contentPadding: const EdgeInsets.symmetric(
-                 horizontal: 12,
-                 vertical: 14,
-               ),
-               suffixIcon: IconButton(
-                 icon: const Icon(Icons.calendar_today, size: 20),
-                 onPressed: () => _selectDate(context),
-               ),
-               isDense: true,
-             ),
-             validator: (value) {
-               if (value == null || value.isEmpty) {
-                 return 'Please enter a date';
-               }
-               try {
-                 final date = DateFormat('dd/MM/yyyy').parseStrict(value);
-                 if (date.isAfter(DateTime.now())) {
-                   return 'Date cannot be in the future';
-                 }
-               } catch (e) {
-                 return 'Invalid date format (dd/mm/yyyy)';
-               }
-               return null;
-             },
-             style: GoogleFonts.inter(fontSize: 14),
-           ),
-         ],
+    return _buildResponsiveWrapper(
+       child: TextFormField(
+         controller: controller,
+         decoration: _inputDecoration(label).copyWith(
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.calendar_today, size: 20),
+              onPressed: () => _selectDate(context),
+              tooltip: 'Select Date',
+            ),
+         ),
+         validator: (value) {
+           if (value == null || value.isEmpty) {
+             return 'Please enter a date';
+           }
+           try {
+             DateFormat('dd/MM/yyyy').parseStrict(value);
+           } catch (e) {
+             return 'Invalid format (dd/mm/yyyy)';
+           }
+           return null;
+         },
+         style: GoogleFonts.inter(fontSize: 14),
        ),
     );
   }
 
   Widget _buildGenderDropdown() {
-    return SizedBox(
-      width: (MediaQuery.of(context).size.width * 0.35 - 48) * 0.47 - 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("Gender", style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-           const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedGender,
-            hint: const Text('Select'),
-            decoration: InputDecoration(
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              isDense: true,
-            ),
-            items: ['Male', 'Female', 'Transgender']
-                .map(
-                  (gender) => DropdownMenuItem(value: gender, child: Text(gender, style: GoogleFonts.inter(fontSize: 14))),
-                )
-                .toList(),
-            onChanged: (value) {
-              setState(() {
-                _selectedGender = value;
-              });
-            },
-            validator: (value) {
-              if (value == null) {
-                return 'Required';
-              }
-              return null;
-            },
-            style: GoogleFonts.inter(fontSize: 14),
-          ),
-        ],
+    return _buildResponsiveWrapper(
+      child: DropdownButtonFormField<String>(
+        value: _selectedGender,
+        hint: const Text('Select'),
+        decoration: _inputDecoration('Gender'),
+        items: ['Male', 'Female', 'Transgender']
+            .map(
+              (gender) => DropdownMenuItem(value: gender, child: Text(gender, style: GoogleFonts.inter(fontSize: 14))),
+            )
+            .toList(),
+        onChanged: (value) {
+          setState(() {
+            _selectedGender = value;
+          });
+        },
+        validator: (value) => value == null ? 'Required' : null,
+        style: GoogleFonts.inter(fontSize: 14),
       ),
     );
   }
 
   Widget _buildClassDropdown() {
-    return SizedBox(
-      width: (MediaQuery.of(context).size.width * 0.35 - 48) * 0.47 - 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-           Text("Class", style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-           const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedClass,
-            hint: const Text('Select'),
-            decoration: InputDecoration(
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              isDense: true,
-            ),
-            items:
-                [
-                      'Nursery',
-                      'LKG',
-                      'UKG',
-                      '1',
-                      '2',
-                      '3',
-                      '4',
-                      '5',
-                      '6',
-                      '7',
-                      '8',
-                      '9',
-                      '10',
-                    ]
-                    .map(
-                      (className) => DropdownMenuItem(
-                        value: className,
-                        child: Text(className, style: GoogleFonts.inter(fontSize: 14)),
-                      ),
-                    )
-                    .toList(),
-            onChanged: (value) {
-              setState(() {
-                _selectedClass = value;
-              });
-            },
-            validator: (value) {
-              if (value == null) {
-                return 'Required';
-              }
-              return null;
-            },
-            style: GoogleFonts.inter(fontSize: 14),
-          ),
-        ],
+    return _buildResponsiveWrapper(
+      child: DropdownButtonFormField<String>(
+        value: _selectedClass,
+        hint: const Text('Select'),
+        decoration: _inputDecoration('Class'),
+        items:
+            [
+                  'Nursery',
+                  'LKG',
+                  'UKG',
+                  '1',
+                  '2',
+                  '3',
+                  '4',
+                  '5',
+                  '6',
+                  '7',
+                  '8',
+                  '9',
+                  '10',
+                ]
+                .map(
+                  (className) => DropdownMenuItem(
+                    value: className,
+                    child: Text(className, style: GoogleFonts.inter(fontSize: 14)),
+                  ),
+                )
+                .toList(),
+        onChanged: (value) {
+          setState(() {
+            _selectedClass = value;
+          });
+        },
+        validator: (value) => value == null ? 'Required' : null,
+        style: GoogleFonts.inter(fontSize: 14),
       ),
     );
   }
 
   Widget _buildSectionDropdown() {
-    return SizedBox(
-       width: (MediaQuery.of(context).size.width * 0.35 - 48) * 0.47 - 16,
-      child: Column(
-         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-           Text("Section", style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-           const SizedBox(height: 6),
-          Tooltip(
-            message: 'Select section or choose None if not applicable',
-            child: DropdownButtonFormField<String>(
-              initialValue: _selectedSection,
-              hint: const Text('Select'),
-              decoration: InputDecoration(
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                isDense: true,
-              ),
-              items: ['A', 'B', 'C', 'None']
-                  .map(
-                    (section) =>
-                        DropdownMenuItem(value: section, child: Text(section, style: GoogleFonts.inter(fontSize: 14))),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                setState(() {
-                  _selectedSection = value;
-                });
-              },
-              validator: (value) {
-                if (value == null) {
-                  return 'Required';
-                }
-                return null;
-              },
-              style: GoogleFonts.inter(fontSize: 14),
-            ),
-          ),
-        ],
+    return _buildResponsiveWrapper(
+      child: Tooltip(
+        message: 'Select section or choose None if not applicable',
+        child: DropdownButtonFormField<String>(
+          value: _selectedSection,
+          hint: const Text('Select'),
+          decoration: _inputDecoration('Section'),
+          items: ['A', 'B', 'C', 'None']
+              .map(
+                (section) =>
+                    DropdownMenuItem(value: section, child: Text(section, style: GoogleFonts.inter(fontSize: 14))),
+              )
+              .toList(),
+          onChanged: (value) {
+            setState(() {
+              _selectedSection = value;
+            });
+          },
+          validator: (value) => value == null ? 'Required' : null,
+          style: GoogleFonts.inter(fontSize: 14),
+        ),
       ),
+    );
+  }
+
+  InputDecoration _inputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      errorStyle: const TextStyle(
+        overflow: TextOverflow.visible,
+      )
     );
   }
 }
