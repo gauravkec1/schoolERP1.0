@@ -52,12 +52,7 @@ class StudentDatabase extends StatefulWidget {
 
 class _StudentDatabaseState extends State<StudentDatabase> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<Student> _allStudents = [
-    // Dummy data for testing
-    Student(fullName: 'John Doe', admissionNo: '101', rollNo: '1', className: '10', section: 'A', gender: 'Male', dob: '01/01/2008', parentName: 'Richard Doe', contact: '1234567890', address: '123 Main St'),
-    Student(fullName: 'Jane Smith', admissionNo: '102', rollNo: '2', className: '10', section: 'B', gender: 'Female', dob: '15/05/2008', parentName: 'Robert Smith', contact: '2345678901', address: '456 Oak Ave'),
-    Student(fullName: 'Johnny', admissionNo: '103', rollNo: '3', className: '9', gender: 'Male', dob: '20/03/2009', parentName: 'John Sr.', contact: '3456789012', address: '789 Pine Ln'),
-  ];
+  final List<Student> _allStudents = [];
   List<Student> _displayedStudents = [];
   final _formKey = GlobalKey<FormState>();
   bool _isEdit = false;
