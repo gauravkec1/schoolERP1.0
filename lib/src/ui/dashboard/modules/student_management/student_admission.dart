@@ -1,6 +1,9 @@
 
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:flutter/material.dart' hide RadioGroup;
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import 'package:myapp/src/ui/dashboard/modules/radio_group.dart';
@@ -13,7 +16,11 @@ class StudentAdmission extends StatefulWidget {
 }
 
 class _StudentAdmissionState extends State<StudentAdmission> {
-  final _formKey = GlobalKey<FormState>();
+  late final GlobalKey<FormState> _formKey;
+
+  // Image Picker
+  File? _imageFile;
+  final ImagePicker _picker = ImagePicker();
 
   // Text Editing Controllers
   final TextEditingController _studentNameController = TextEditingController();
@@ -79,6 +86,7 @@ class _StudentAdmissionState extends State<StudentAdmission> {
   @override
   void initState() {
     super.initState();
+    _formKey = GlobalKey<FormState>();
     _admissionDateController.text = DateFormat('dd-MMM-yyyy').format(DateTime.now());
   }
 
@@ -93,6 +101,15 @@ class _StudentAdmissionState extends State<StudentAdmission> {
     if (picked != null) {
       setState(() {
         controller.text = DateFormat('dd-MMM-yyyy').format(picked);
+      });
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
       });
     }
   }
@@ -126,6 +143,7 @@ class _StudentAdmissionState extends State<StudentAdmission> {
         _charCertReceived = false;
         _reportCardReceived = false;
         _dobCertReceived = false;
+        _imageFile = null;
         _admissionDateController.text = DateFormat('dd-MMM-yyyy').format(DateTime.now());
       });
     }
@@ -407,7 +425,7 @@ class _StudentAdmissionState extends State<StudentAdmission> {
             child: Text('Photo:', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700)),
           ),
           ElevatedButton.icon(
-            onPressed: () {}, // TODO: Implement file picker
+            onPressed: _pickImage,
             icon: const Icon(Icons.upload_file),
             label: const Text('Choose File'),
             style: ElevatedButton.styleFrom(
@@ -416,7 +434,15 @@ class _StudentAdmissionState extends State<StudentAdmission> {
             ),
           ),
           const SizedBox(height: 4),
-          Text('No file chosen', style: GoogleFonts.inter(fontSize: 12, fontStyle: FontStyle.italic)),
+          if (_imageFile != null)
+            Image.file(
+              _imageFile!,
+              height: 100,
+              width: 100,
+              fit: BoxFit.cover,
+            )
+          else
+            Text('No file chosen', style: GoogleFonts.inter(fontSize: 12, fontStyle: FontStyle.italic)),
         ],
       ),
     );

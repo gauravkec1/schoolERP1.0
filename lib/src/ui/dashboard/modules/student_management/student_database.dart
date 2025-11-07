@@ -119,13 +119,21 @@ class _StudentDatabaseState extends State<StudentDatabase> {
           int aScore = 0;
           int bScore = 0;
 
-          if (aName == query) aScore = 3;
-          else if (aName.startsWith(query)) aScore = 2;
-          else if (aName.contains(query)) aScore = 1;
+          if (aName == query) {
+            aScore = 3;
+          } else if (aName.startsWith(query)) {
+            aScore = 2;
+          } else if (aName.contains(query)) {
+            aScore = 1;
+          }
 
-          if (bName == query) bScore = 3;
-          else if (bName.startsWith(query)) bScore = 2;
-          else if (bName.contains(query)) bScore = 1;
+          if (bName == query) {
+            bScore = 3;
+          } else if (bName.startsWith(query)) {
+            bScore = 2;
+          } else if (bName.contains(query)) {
+            bScore = 1;
+          }
 
           return bScore.compareTo(aScore);
         });
@@ -785,8 +793,7 @@ class _StudentDatabaseState extends State<StudentDatabase> {
                   '6',
                   '7',
                   '8',
-                  '9',
-                  '10',
+                  '9','10',
                 ]
                 .map(
                   (className) => DropdownMenuItem(

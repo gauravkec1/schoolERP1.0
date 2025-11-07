@@ -70,14 +70,14 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Jane Smith');
       await tester.pumpAndSettle(const Duration(milliseconds: 400)); // Debounce
       var studentNames = tester.widgetList<Text>(find.descendant(of: find.byType(DataTable), matching: find.byType(Text)));
-      expect(studentNames.firstWhere((txt) => txt.data == 'Jane Smith', orElse: () => const Text('')).data, 'Jane Smith');
+      expect(studentNames.first.data, 'Jane Smith');
       
       // StartsWith match
       await tester.enterText(find.byType(TextField).first, 'John');
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       studentNames = tester.widgetList<Text>(find.descendant(of: find.byType(DataTable), matching: find.byType(Text)));
-      final johnIndex = studentNames.indexWhere((txt) => txt.data == 'John Doe');
-      final johnnyIndex = studentNames.indexWhere((txt) => txt.data == 'Johnny');
+      final johnIndex = studentNames.toList().indexWhere((txt) => txt.data == 'John Doe');
+      final johnnyIndex = studentNames.toList().indexWhere((txt) => txt.data == 'Johnny');
       expect(johnIndex, lessThan(johnnyIndex));
 
       // Contains match
@@ -103,8 +103,8 @@ void main() {
       // Verify UI updated
       expect(find.text('Inactive'), findsOneWidget);
       // Check the underlying data model
-       final state = tester.state<State>(find.byType(StudentDatabase)) as _StudentDatabaseState;
-      expect(state._allStudents.firstWhere((s) => s.admissionNo == '102').status, 'Inactive');
+       final state = tester.state<State>(find.byType(StudentDatabase));
+       expect((state as dynamic)._allStudents.firstWhere((s) => s.admissionNo == '102').status, 'Inactive');
     });
 
     testWidgets('Add Student drawer has no overflow on 1366x768', (WidgetTester tester) async {
