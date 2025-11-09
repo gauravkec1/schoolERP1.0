@@ -85,7 +85,7 @@ class SidebarState extends State<Sidebar> {
     'Dashboard': const DashboardHome(),
     'Student Database': const StudentDatabase(),
     'Student Enquiry': const StudentEnquiry(),
-    'Student Admission': const StudentAdmission(),
+    'Student Admission': const StudentAdmissionForm(),
     'Student Attendance': const StudentAttendance(),
     'Student Marks & Results': const StudentMarksScreen(),
     'Subjects & Curriculum': const SubjectsCurriculumScreen(),
