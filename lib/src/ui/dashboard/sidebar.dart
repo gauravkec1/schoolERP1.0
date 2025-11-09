@@ -39,7 +39,6 @@ import 'package:myapp/src/ui/dashboard/modules/staff_management/performance_repo
 import 'package:myapp/src/ui/dashboard/modules/staff_management/payroll_salary.dart';
 import 'package:myapp/src/ui/dashboard/modules/staff_management/role_permissions.dart';
 import 'package:myapp/src/ui/dashboard/modules/staff_management/staff_database.dart';
-import 'package:myapp/src/ui/dashboard/modules/student_management/student_admission.dart';
 import 'package:myapp/src/ui/dashboard/modules/student_management/student_attendance.dart';
 import 'package:myapp/src/ui/dashboard/modules/student_management/student_database.dart';
 import 'package:myapp/src/ui/dashboard/modules/student_management/student_enquiry.dart';
@@ -85,7 +84,6 @@ class SidebarState extends State<Sidebar> {
     'Dashboard': const DashboardHome(),
     'Student Database': const StudentDatabase(),
     'Student Enquiry': const StudentEnquiry(),
-    'Student Admission': const StudentAdmissionForm(),
     'Student Attendance': const StudentAttendance(),
     'Student Marks & Results': const StudentMarksScreen(),
     'Subjects & Curriculum': const SubjectsCurriculumScreen(),
@@ -207,7 +205,6 @@ class SidebarState extends State<Sidebar> {
                       subItems: {
                         'Student Database': Icons.person,
                         'Student Enquiry': Icons.question_answer,
-                        'Student Admission': Icons.person_add,
                         'Student Attendance': Icons.check_circle,
                         'Student Marks & Results': Icons.assessment,
                       },
