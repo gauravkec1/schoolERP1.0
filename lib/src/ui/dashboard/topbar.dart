@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,10 +26,7 @@ class Topbar extends StatelessWidget implements PreferredSizeWidget {
           children: [
             Text(
               formattedDate,
-              style: GoogleFonts.roboto(
-                color: Colors.white,
-                fontSize: 14,
-              ),
+              style: GoogleFonts.roboto(color: Colors.white, fontSize: 14),
             ),
             const SizedBox(width: 20),
             const CircleAvatar(

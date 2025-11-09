@@ -6,9 +6,7 @@ class ChatSystemScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat System'),
-      ),
+      appBar: AppBar(title: const Text('Chat System')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

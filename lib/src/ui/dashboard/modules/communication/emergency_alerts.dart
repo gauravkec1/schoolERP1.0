@@ -6,9 +6,7 @@ class EmergencyAlertsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Emergency Alerts'),
-      ),
+      appBar: AppBar(title: const Text('Emergency Alerts')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

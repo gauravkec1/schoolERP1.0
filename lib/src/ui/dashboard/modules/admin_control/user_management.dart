@@ -5,8 +5,6 @@ class UserManagement extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Admin Control > User Management'),
-    );
+    return const Center(child: Text('Admin Control > User Management'));
   }
 }

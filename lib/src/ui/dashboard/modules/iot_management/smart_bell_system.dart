@@ -5,8 +5,6 @@ class SmartBellSystem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('IoT Management > Smart Bell System'),
-    );
+    return const Center(child: Text('IoT Management > Smart Bell System'));
   }
 }

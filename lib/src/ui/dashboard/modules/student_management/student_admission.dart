@@ -75,6 +75,144 @@ class _StudentAdmissionFormState extends State<StudentAdmissionForm> {
   }
 
   @override
+  State<StudentAdmission> createState() => _StudentAdmissionState();
+}
+
+class _StudentAdmissionState extends State<StudentAdmission> {
+  late final GlobalKey<FormState> _formKey;
+
+  // Image Picker
+  File? _imageFile;
+  final ImagePicker _picker = ImagePicker();
+
+  // Text Editing Controllers
+  final TextEditingController _studentNameController = TextEditingController();
+  final TextEditingController _dobController = TextEditingController();
+  final TextEditingController _contactNumberController = TextEditingController();
+  final TextEditingController _address1Controller = TextEditingController();
+  final TextEditingController _address2Controller = TextEditingController();
+  final TextEditingController _cityController = TextEditingController();
+  final TextEditingController _admissionDateController = TextEditingController();
+  final TextEditingController _regNoController = TextEditingController();
+  final TextEditingController _lastSchoolController = TextEditingController();
+  final TextEditingController _lastExamController = TextEditingController();
+  final TextEditingController _examResultController = TextEditingController();
+  final TextEditingController _markController = TextEditingController();
+  final TextEditingController _boardController = TextEditingController();
+  final TextEditingController _aadhaarNoController = TextEditingController();
+  final TextEditingController _fatherNameController = TextEditingController();
+  final TextEditingController _fatherMobileController = TextEditingController();
+  final TextEditingController _fatherQualificationController =
+      TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _oldBalanceController = TextEditingController();
+  final TextEditingController _fatherOccupationController =
+      TextEditingController();
+  final TextEditingController _fatherDobController = TextEditingController();
+  final TextEditingController _fatherAadhaarController = TextEditingController();
+  final TextEditingController _motherNameController = TextEditingController();
+  final TextEditingController _motherMobileController = TextEditingController();
+  final TextEditingController _motherQualificationController =
+      TextEditingController();
+  final TextEditingController _motherOccupationController =
+      TextEditingController();
+  final TextEditingController _motherDobController = TextEditingController();
+  final TextEditingController _motherAadhaarController = TextEditingController();
+  final TextEditingController _samagraIdController = TextEditingController();
+  final TextEditingController _bankAcNoController = TextEditingController();
+  final TextEditingController _ifscCodeController = TextEditingController();
+  final TextEditingController _udiseCodeController = TextEditingController();
+  final TextEditingController _rationCardNoController = TextEditingController();
+  final TextEditingController _boardRegNoController = TextEditingController();
+  final TextEditingController _penNumberController = TextEditingController();
+  final TextEditingController _bloodGroupController = TextEditingController();
+
+  // Dropdown and Radio Button states - initialized to null
+  String? _selectedClass;
+  String? _selectedSection;
+  String _selectedGender = 'Boy';
+  String? _selectedTransport;
+  String? _selectedReligion;
+  String? _selectedGeneral;
+  String? _selectedVehicle;
+  String? _selectedSession;
+  String _selectedRteStudent = 'No';
+  String _selectedRteAdmissionBase = 'NA';
+  String? _selectedHouse;
+  String? _selectedDiscountCategory;
+
+  bool _tcReceived = false;
+  bool _charCertReceived = false;
+  bool _reportCardReceived = false;
+  bool _dobCertReceived = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _formKey = GlobalKey<FormState>();
+    _admissionDateController.text = DateFormat('dd-MMM-yyyy').format(DateTime.now());
+  }
+
+  Future<void> _selectDate(
+      BuildContext context, TextEditingController controller) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2101),
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = DateFormat('dd-MMM-yyyy').format(picked);
+      });
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+    }
+  }
+
+  void _submitForm() {
+    if (_formKey.currentState!.validate()) {
+      _formKey.currentState!.save();
+      toastification.show(
+        context: context,
+        title: const Text('Student admission saved successfully.'),
+        autoCloseDuration: const Duration(seconds: 3),
+        alignment: Alignment.bottomRight,
+        backgroundColor: Colors.green,
+      );
+      _formKey.currentState!.reset();
+      // Reset state variables as well
+      setState(() {
+        _selectedClass = null;
+        _selectedSection = null;
+        _selectedGender = 'Boy';
+        _selectedTransport = null;
+        _selectedReligion = null;
+        _selectedGeneral = null;
+        _selectedVehicle = null;
+        _selectedSession = null;
+        _selectedRteStudent = 'No';
+        _selectedRteAdmissionBase = 'NA';
+        _selectedHouse = null;
+        _selectedDiscountCategory = null;
+        _tcReceived = false;
+        _charCertReceived = false;
+        _reportCardReceived = false;
+        _dobCertReceived = false;
+        _imageFile = null;
+        _admissionDateController.text = DateFormat('dd-MMM-yyyy').format(DateTime.now());
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bool isFormEnabled = widget.isEditMode || widget.student == null;
 

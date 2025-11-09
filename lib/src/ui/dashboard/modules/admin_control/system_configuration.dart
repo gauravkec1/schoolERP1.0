@@ -5,8 +5,6 @@ class SystemConfiguration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Admin Control > System Configuration'),
-    );
+    return const Center(child: Text('Admin Control > System Configuration'));
   }
 }

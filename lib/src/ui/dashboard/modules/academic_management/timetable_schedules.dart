@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class TimetableSchedulesScreen extends StatelessWidget {
@@ -14,7 +13,10 @@ class TimetableSchedulesScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Timetable & Schedules", style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              "Timetable & Schedules",
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -35,30 +37,38 @@ class TimetableSchedulesScreen extends StatelessWidget {
                 DataColumn(label: Text('Time')),
               ],
               rows: const [
-                DataRow(cells: [
-                  DataCell(Text('1')),
-                  DataCell(Text('Mathematics')),
-                  DataCell(Text('Mr. Smith')),
-                  DataCell(Text('9:00 - 10:00')),
-                ]),
-                DataRow(cells: [
-                  DataCell(Text('2')),
-                  DataCell(Text('Science')),
-                  DataCell(Text('Ms. Jones')),
-                  DataCell(Text('10:00 - 11:00')),
-                ]),
-                 DataRow(cells: [
-                  DataCell(Text('3')),
-                  DataCell(Text('History')),
-                  DataCell(Text('Mr. Davis')),
-                  DataCell(Text('11:00 - 12:00')),
-                ]),
-                 DataRow(cells: [
-                  DataCell(Text('4')),
-                  DataCell(Text('English')),
-                  DataCell(Text('Ms. White')),
-                  DataCell(Text('12:00 - 1:00')),
-                ]),
+                DataRow(
+                  cells: [
+                    DataCell(Text('1')),
+                    DataCell(Text('Mathematics')),
+                    DataCell(Text('Mr. Smith')),
+                    DataCell(Text('9:00 - 10:00')),
+                  ],
+                ),
+                DataRow(
+                  cells: [
+                    DataCell(Text('2')),
+                    DataCell(Text('Science')),
+                    DataCell(Text('Ms. Jones')),
+                    DataCell(Text('10:00 - 11:00')),
+                  ],
+                ),
+                DataRow(
+                  cells: [
+                    DataCell(Text('3')),
+                    DataCell(Text('History')),
+                    DataCell(Text('Mr. Davis')),
+                    DataCell(Text('11:00 - 12:00')),
+                  ],
+                ),
+                DataRow(
+                  cells: [
+                    DataCell(Text('4')),
+                    DataCell(Text('English')),
+                    DataCell(Text('Ms. White')),
+                    DataCell(Text('12:00 - 1:00')),
+                  ],
+                ),
               ],
             ),
           ],

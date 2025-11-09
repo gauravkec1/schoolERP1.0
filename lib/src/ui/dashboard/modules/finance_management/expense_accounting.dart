@@ -6,9 +6,7 @@ class ExpenseAccountingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Expense & Accounting'),
-      ),
+      appBar: AppBar(title: const Text('Expense & Accounting')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

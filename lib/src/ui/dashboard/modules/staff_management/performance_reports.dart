@@ -6,9 +6,7 @@ class PerformanceReportsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Performance Reports'),
-      ),
+      appBar: AppBar(title: const Text('Performance Reports')),
       body: const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

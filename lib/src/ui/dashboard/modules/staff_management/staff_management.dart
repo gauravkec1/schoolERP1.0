@@ -7,8 +7,6 @@ class StaffManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text('Staff Management: \$selectedSubModule'),
-    );
+    return Center(child: Text('Staff Management: \$selectedSubModule'));
   }
 }

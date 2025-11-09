@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -10,10 +9,7 @@ class DashboardHome extends StatelessWidget {
     return Center(
       child: Text(
         'Welcome to School ERP System',
-        style: GoogleFonts.roboto(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
+        style: GoogleFonts.roboto(fontSize: 24, fontWeight: FontWeight.bold),
       ),
     );
   }

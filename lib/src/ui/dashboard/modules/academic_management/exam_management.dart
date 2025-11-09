@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class ExamManagementScreen extends StatelessWidget {
@@ -14,9 +13,12 @@ class ExamManagementScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Exam Management", style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              "Exam Management",
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 16),
-             Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 ElevatedButton.icon(
@@ -35,9 +37,30 @@ class ExamManagementScreen extends StatelessWidget {
                 DataColumn(label: Text('Status')),
               ],
               rows: [
-                _buildExamRow(context, 'Mid-Term Exam', '10th Grade', '2024-10-15', 'Upcoming', Colors.blue),
-                _buildExamRow(context, 'Final Exam', '10th Grade', '2024-12-20', 'Upcoming', Colors.blue),
-                _buildExamRow(context, 'Unit Test 1', '10th Grade', '2024-09-01', 'Completed', Colors.green),
+                _buildExamRow(
+                  context,
+                  'Mid-Term Exam',
+                  '10th Grade',
+                  '2024-10-15',
+                  'Upcoming',
+                  Colors.blue,
+                ),
+                _buildExamRow(
+                  context,
+                  'Final Exam',
+                  '10th Grade',
+                  '2024-12-20',
+                  'Upcoming',
+                  Colors.blue,
+                ),
+                _buildExamRow(
+                  context,
+                  'Unit Test 1',
+                  '10th Grade',
+                  '2024-09-01',
+                  'Completed',
+                  Colors.green,
+                ),
               ],
             ),
           ],
@@ -46,12 +69,27 @@ class ExamManagementScreen extends StatelessWidget {
     );
   }
 
-  DataRow _buildExamRow(BuildContext context, String name, String className, String date, String status, Color statusColor) {
-    return DataRow(cells: [
-      DataCell(Text(name)),
-      DataCell(Text(className)),
-      DataCell(Text(date)),
-      DataCell(Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), color: statusColor, child: Text(status, style: const TextStyle(color: Colors.white)))),
-    ]);
+  DataRow _buildExamRow(
+    BuildContext context,
+    String name,
+    String className,
+    String date,
+    String status,
+    Color statusColor,
+  ) {
+    return DataRow(
+      cells: [
+        DataCell(Text(name)),
+        DataCell(Text(className)),
+        DataCell(Text(date)),
+        DataCell(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            color: statusColor,
+            child: Text(status, style: const TextStyle(color: Colors.white)),
+          ),
+        ),
+      ],
+    );
   }
 }

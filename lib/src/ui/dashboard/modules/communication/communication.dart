@@ -7,8 +7,6 @@ class CommunicationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text('Communication: \$selectedSubModule'),
-    );
+    return Center(child: Text('Communication: \$selectedSubModule'));
   }
 }

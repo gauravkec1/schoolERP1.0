@@ -5,8 +5,6 @@ class AdminControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Admin Control'),
-    );
+    return const Center(child: Text('Admin Control'));
   }
 }
