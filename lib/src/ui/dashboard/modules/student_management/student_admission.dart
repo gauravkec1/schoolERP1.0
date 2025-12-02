@@ -1,15 +1,78 @@
-
-import 'dart:io';
-
-import 'package:flutter/material.dart' hide RadioGroup;
-import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
+import 'dart:developer' as developer;
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:toastification/toastification.dart';
-import 'package:myapp/src/ui/dashboard/modules/radio_group.dart';
+import 'package:myapp/src/ui/dashboard/modules/student_management/student_data.dart';
 
-class StudentAdmission extends StatefulWidget {
-  const StudentAdmission({super.key});
+class StudentAdmissionForm extends StatefulWidget {
+  final Student? student;
+  final bool isEditMode;
+
+  const StudentAdmissionForm({
+    super.key,
+    this.student,
+    this.isEditMode = false,
+  });
+
+  @override
+  State<StudentAdmissionForm> createState() => _StudentAdmissionFormState();
+}
+
+class _StudentAdmissionFormState extends State<StudentAdmissionForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _formData = <String, dynamic>{};
+
+  // Helper function to safely parse dates
+  DateTime? _parseDate(dynamic date) {
+    if (date is DateTime) return date;
+    if (date is String) {
+      try {
+        return DateTime.parse(date);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.student != null) {
+      _formData.addAll(widget.student!.toMap());
+      // Ensure date fields are DateTime objects
+      _formData['dateOfBirth'] = _parseDate(_formData['dateOfBirth']);
+      _formData['admissionDate'] = _parseDate(_formData['admissionDate']);
+      _formData['fatherDob'] = _parseDate(_formData['fatherDob']);
+      _formData['motherDob'] = _parseDate(_formData['motherDob']);
+    }
+  }
+
+  Future<void> _saveOrUpdateStudent() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    _formKey.currentState!.save();
+
+    if (widget.isEditMode) {
+      // Update existing student
+      final index = studentList.indexWhere((s) => s.admissionNo == widget.student!.admissionNo);
+      if (index != -1) {
+        final updatedStudent = Student.fromMap(_formData);
+        setState(() {
+          studentList[index] = updatedStudent;
+        });
+        developer.log('Student Updated: ${updatedStudent.fullName}', name: 'student_admission_form');
+      }
+    } else {
+      // Add new student
+      final newStudent = Student.fromMap(_formData);
+      studentList.add(newStudent);
+      developer.log('Student Saved: ${newStudent.fullName}', name: 'student_admission_form');
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pop(true); // Return true to indicate success
+  }
 
   @override
   State<StudentAdmission> createState() => _StudentAdmissionState();
@@ -151,427 +214,365 @@ class _StudentAdmissionState extends State<StudentAdmission> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isFormEnabled = widget.isEditMode || widget.student == null;
+
+    String title;
+    if (widget.student == null) {
+      title = 'New Student Admission';
+    } else if (widget.isEditMode) {
+      title = 'Edit Student Details';
+    } else {
+      title = 'View Student Details';
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
+      backgroundColor: const Color(0xFFF7F7F7),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'New Student Admission',
-                  style: GoogleFonts.inter(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF333333),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _buildFormFields(),
-                const SizedBox(height: 20),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ElevatedButton(
-                    onPressed: _submitForm,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF27AE60),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 30, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
                     ),
-                    child: Text('Save Student',
-                        style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
+                  ElevatedButton.icon(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Go Back'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blueAccent,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _buildFormSection(
+                enabled: isFormEnabled,
+                children: [
+                  _buildTextField(label: 'Admission No.', fieldName: 'admissionNo', enabled: isFormEnabled),
+                  _buildTextField(label: 'Roll No.', fieldName: 'rollNo', enabled: isFormEnabled),
+                  _buildTextField(label: 'Name', fieldName: 'fullName', enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Nursery', fieldName: 'studentClass', items: ['Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Section', fieldName: 'section', items: ['A', 'B', 'C'], enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Transport', fieldName: 'vehicleTransport', items: ['None', 'Bus', 'Van'], enabled: isFormEnabled),
+                  _buildTextField(label: 'Address1', fieldName: 'address1', enabled: isFormEnabled),
+                  _buildTextField(label: 'Address2', fieldName: 'address2', enabled: isFormEnabled),
+                  _buildTextField(label: 'City', fieldName: 'city', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mobile', fieldName: 'contactNo', keyboardType: TextInputType.phone, enabled: isFormEnabled),
+                  _buildChoiceChipGroup(label: 'Gender', fieldName: 'gender', options: ['Boy', 'Girl'], enabled: isFormEnabled),
+                  _buildDateField(label: 'Date of Birth', fieldName: 'dateOfBirth', enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Religion', fieldName: 'religion', items: ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Other'], enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Category', fieldName: 'category', items: ['General', 'OBC', 'SC', 'ST'], enabled: isFormEnabled),
+                  _buildDateField(label: 'Adm.Date', fieldName: 'admissionDate', enabled: isFormEnabled),
+                  _buildTextField(label: 'Reg. No.', fieldName: 'registrationNo', enabled: isFormEnabled),
+                  _buildFileUploadField(label: 'Photo', fieldName: 'photo', enabled: isFormEnabled),
+                  _buildCheckboxGroup(label: 'Received', fieldName: 'receivedDocs', options: ['TC', 'Char. Cer.', 'ReportCard', 'DOB Cert.'], enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Session', fieldName: 'session', items: ['2024-25', '2025-26'], enabled: isFormEnabled),
+                  _buildTextField(label: 'Last School', fieldName: 'lastSchoolName', enabled: isFormEnabled),
+                  _buildTextField(label: 'Last Exam', fieldName: 'lastExamName', enabled: isFormEnabled),
+                  _buildTextField(label: 'Exam Result', fieldName: 'examResult', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mark', fieldName: 'result', enabled: isFormEnabled),
+                  _buildTextField(label: 'Board', fieldName: 'boardName', enabled: isFormEnabled),
+                  _buildTextField(label: 'Aadhar No.', fieldName: 'studentAadharNo', enabled: isFormEnabled),
+                  _buildTextField(label: 'Father', fieldName: 'fatherName', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mobile', fieldName: 'fatherMobile', keyboardType: TextInputType.phone, enabled: isFormEnabled),
+                  _buildTextField(label: 'Qualification', fieldName: 'fatherQualification', enabled: isFormEnabled),
+                  _buildTextField(label: 'E Mail', fieldName: 'email', keyboardType: TextInputType.emailAddress, enabled: isFormEnabled),
+                  _buildTextField(label: 'Old Balance', fieldName: 'oldBalance', keyboardType: TextInputType.number, enabled: isFormEnabled),
+                  _buildTextField(label: 'Occupation', fieldName: 'fatherOccupation', enabled: isFormEnabled),
+                  _buildDateField(label: 'Father\'s DOB', fieldName: 'fatherDob', enabled: isFormEnabled),
+                  _buildTextField(label: 'Father\'s Adhar', fieldName: 'fatherAadhaar', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mother', fieldName: 'motherName', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mobile', fieldName: 'motherMobile', keyboardType: TextInputType.phone, enabled: isFormEnabled),
+                  _buildTextField(label: 'Qualification', fieldName: 'motherQualification', enabled: isFormEnabled),
+                  _buildTextField(label: 'Occupation', fieldName: 'motherOccupation', enabled: isFormEnabled),
+                  _buildDateField(label: 'Mother\'s DOB', fieldName: 'motherDob', enabled: isFormEnabled),
+                  _buildTextField(label: 'Mother\'s Adhar', fieldName: 'motherAadhaar', enabled: isFormEnabled),
+                  _buildTextField(label: 'Samagra ID', fieldName: 'samagraId', enabled: isFormEnabled),
+                  _buildTextField(label: 'Bank A/c No', fieldName: 'bankAccountNo', enabled: isFormEnabled),
+                  _buildTextField(label: 'IFSC Code', fieldName: 'ifscCode', enabled: isFormEnabled),
+                  _buildChoiceChipGroup(label: 'RTE Student', fieldName: 'rteStudent', options: ['No', 'Yes'], enabled: isFormEnabled),
+                  _buildChoiceChipGroup(label: 'RTE Admission Base', fieldName: 'rteAdmissionBase', options: ['NA', 'BPL', 'Cast'], enabled: isFormEnabled),
+                  _buildTextField(label: 'Certificate No', fieldName: 'certificateNo', enabled: isFormEnabled),
+                  _buildTextField(label: 'UDISE Code', fieldName: 'udiseCode', enabled: isFormEnabled),
+                  _buildTextField(label: 'Ration Card', fieldName: 'rationCard', enabled: isFormEnabled),
+                  _buildTextField(label: 'Board Reg. No', fieldName: 'boardRegNo', enabled: isFormEnabled),
+                  _buildDropdownField(label: 'House', fieldName: 'house', items: ['Red', 'Green', 'Blue', 'Yellow'], enabled: isFormEnabled),
+                  _buildDropdownField(label: 'Discount Category', fieldName: 'discountCategory', items: ['None', 'Sibling', 'Staff'], enabled: isFormEnabled),
+                  _buildTextField(label: 'PEN Number', fieldName: 'penNumber', enabled: isFormEnabled),
+                  _buildTextField(label: 'Blood Group', fieldName: 'bloodGroup', enabled: isFormEnabled),
+                ],
+              ),
+              const SizedBox(height: 24),
+              if (isFormEnabled)
+                Row(
+                  children: [
+                    _buildCheckbox(label: 'Send SMS', fieldName: 'sendSms', enabled: isFormEnabled),
+                    _buildCheckbox(label: 'Send WhatsApp', fieldName: 'sendWhatsApp', enabled: isFormEnabled),
+                    const Spacer(),
+                    ElevatedButton.icon(
+                      onPressed: _saveOrUpdateStudent,
+                      icon: const Icon(Icons.save),
+                      label: Text(widget.isEditMode ? 'Update Student' : 'Save Student'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: widget.isEditMode ? Colors.orange : Colors.green,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFormFields() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            spreadRadius: 1,
-            blurRadius: 10,
-          )
-        ],
-      ),
-      child: Wrap(
-        spacing: 16.0,
-        runSpacing: 16.0,
-        children: [
-          // Row 1
-          _buildTextField('Name', _studentNameController, validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter a student name';
-            }
-            if (!RegExp(r'^[a-zA-Z ]*$').hasMatch(value)) {
-              return 'Only letters and spaces are allowed';
-            }
-            return null;
-          }),
-          _buildDropdown(
-              'Class',
-              _selectedClass,
-              [
-                'Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'
-              ],
-              (val) => setState(() => _selectedClass = val), 'Please select a class'),
-          _buildDropdown('Section', _selectedSection, ['A', 'B', 'C', 'None'],
-              (val) => setState(() => _selectedSection = val), 'Please select a section'),
-          _buildDropdown(
-              'Transport',
-              _selectedTransport,
-              ['None', 'Bus Service', 'Van Service'],
-              (val) => setState(() => _selectedTransport = val),
-              'Please select transport'),
-          
-          _buildTextField('Address1', _address1Controller),
-          _buildTextField('Address2', _address2Controller),
-          _buildTextField('City', _cityController),
-          _buildTextField('Mobile', _contactNumberController,
-              validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Please enter a contact number';
-            }
-            if (!RegExp(r'^[1-9][0-9]{9}$').hasMatch(value)) {
-              return 'Enter a valid 10-digit number';
-            }
-            return null;
-          }),
-          
-          _buildGenderRadio(),
-          _buildDateField('Date of Birth', _dobController),
-          _buildDropdown(
-              'Religion',
-              _selectedReligion,
-              ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Other'],
-              (val) => setState(() => _selectedReligion = val),
-              'Please select a religion'),
-          _buildDropdown('Caste', _selectedGeneral, ['General', 'OBC', 'SC', 'ST'],
-              (val) => setState(() => _selectedGeneral = val), 'Please select a caste'),
-          
-          _buildDropdown('Vehicle', _selectedVehicle, ['None', 'Bus', 'Van'],
-              (val) => setState(() => _selectedVehicle = val), 'Please select a vehicle'),
-          _buildDateField('Adm.Date', _admissionDateController),
-          _buildTextField('Reg. No.', _regNoController),
-          _buildPhotoField(),
-          
-          _buildReceivedDocs(),
-          _buildDropdown('Session', _selectedSession, ['2024-25', '2025-26'],
-              (val) => setState(() => _selectedSession = val), 'Please select a session'),
-          
-          const _FormSectionHeader(title: 'Last School Details'),
-          _buildTextField('Last School', _lastSchoolController),
-          _buildTextField('Last Exam', _lastExamController),
-          _buildTextField('Exam Result', _examResultController),
-          _buildTextField('Mark (%)', _markController),
-          _buildTextField('Board', _boardController),
-          _buildTextField('Aadhar No.', _aadhaarNoController),
-
-          const _FormSectionHeader(title: 'Father Details'),
-          _buildTextField('Father\'s Name', _fatherNameController),
-          _buildTextField('Mobile', _fatherMobileController),
-          _buildTextField('Qualification', _fatherQualificationController),
-          _buildTextField('E-Mail', _emailController),
-          _buildTextField('Old Balance', _oldBalanceController),
-          _buildTextField('Occupation', _fatherOccupationController),
-          _buildDateField('Father\'s DOB', _fatherDobController),
-          _buildTextField('Father\'s Adhar', _fatherAadhaarController),
-
-          const _FormSectionHeader(title: 'Mother Details'),
-          _buildTextField('Mother\'s Name', _motherNameController),
-          _buildTextField('Mobile', _motherMobileController),
-          _buildTextField('Qualification', _motherQualificationController),
-          _buildTextField('Occupation', _motherOccupationController),
-          _buildDateField('Mother\'s DOB', _motherDobController),
-          _buildTextField('Mother\'s Adhar', _motherAadhaarController),
-
-          const _FormSectionHeader(title: 'Other Details'),
-          _buildTextField('Samagra ID', _samagraIdController),
-          _buildTextField('Bank A/c No', _bankAcNoController),
-          _buildTextField('IFSC Code', _ifscCodeController),
-          _buildRteDetails(),
-          _buildTextField('UDISE Code', _udiseCodeController),
-          _buildTextField('Ration Card', _rationCardNoController),
-          _buildTextField('Board Reg. No', _boardRegNoController),
-          _buildTextField('PEN Number', _penNumberController),
-          _buildTextField('Blood Group', _bloodGroupController),
-          _buildDropdown('House', _selectedHouse, ['None', 'Red', 'Green', 'Blue', 'Yellow'], (val) => setState(() => _selectedHouse = val), null),
-          _buildDropdown('Discount Category', _selectedDiscountCategory, ['None', 'Sibling', 'Staff Child'], (val) => setState(() => _selectedDiscountCategory = val), null),
-        ],
+  Widget _buildFormSection({required List<Widget> children, required bool enabled}) {
+    return AbsorbPointer(
+      absorbing: !enabled,
+      child: Container(
+        padding: const EdgeInsets.all(16.0),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8.0),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              spreadRadius: 2,
+              blurRadius: 5,
+            ),
+          ],
+        ),
+        child: Wrap(spacing: 16.0, runSpacing: 16.0, children: children),
       ),
     );
   }
 
-  Widget _buildResponsiveWrapper({required Widget child}) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          double width = 180; 
-          if (constraints.maxWidth > 800) {
-            width = (constraints.maxWidth / 4) - 20;
-          } else if (constraints.maxWidth > 500) {
-            width = (constraints.maxWidth / 2) - 20;
-          }
-          return SizedBox(width: width, child: child);
-        },
-      );
-  }
-
-  Widget _buildTextField(String label, TextEditingController controller,
-      {FormFieldValidator<String>? validator}) {
-    return _buildResponsiveWrapper(
+  Widget _buildTextField({
+    required String label,
+    required String fieldName,
+    TextInputType? keyboardType,
+    required bool enabled,
+  }) {
+    return SizedBox(
+      width: 220,
       child: TextFormField(
-        controller: controller,
-        decoration: _inputDecoration(label),
-        validator: validator,
+        initialValue: _formData[fieldName]?.toString(),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: !enabled ? Colors.grey[200] : Colors.grey[100],
+        ),
+        keyboardType: keyboardType,
+        onSaved: (value) => _formData[fieldName] = value,
+        readOnly: !enabled,
       ),
     );
   }
 
-  Widget _buildDropdown(String label, String? value, List<String> items,
-      ValueChanged<String?> onChanged, String? validationMessage) {
-    return _buildResponsiveWrapper(
+  Widget _buildDropdownField({
+    required String label,
+    required String fieldName,
+    required List<String> items,
+    required bool enabled,
+  }) {
+    return SizedBox(
+      width: 220,
       child: DropdownButtonFormField<String>(
-        value: value,
-        hint: Text(label),
-        isExpanded: true,
-        decoration: _inputDecoration(label),
-        items: items.map((String value) {
-          return DropdownMenuItem<String>(value: value, child: Text(value, overflow: TextOverflow.ellipsis));
-        }).toList(),
-        onChanged: onChanged,
-        validator: validationMessage != null ? (val) => val == null ? validationMessage : null : null,
-      ),
-    );
-  }
-
-  Widget _buildDateField(String label, TextEditingController controller) {
-    return _buildResponsiveWrapper(
-      child: TextFormField(
-        controller: controller,
-        decoration: _inputDecoration(label).copyWith(
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.calendar_today, size: 20),
-            onPressed: () => _selectDate(context, controller),
-            tooltip: 'Select Date',
-          ),
+        initialValue: _formData[fieldName],
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: !enabled ? Colors.grey[200] : Colors.grey[100],
         ),
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter a date';
-          }
-          try {
-            DateFormat('dd-MMM-yyyy').parseStrict(value);
-          } catch (e) {
-            return 'Invalid format (dd-MMM-yyyy)';
-          }
-          return null;
-        },
+        items: items.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
+        onChanged: !enabled
+            ? null
+            : (value) {
+                setState(() {
+                  _formData[fieldName] = value;
+                });
+              },
+        onSaved: (value) => _formData[fieldName] = value,
       ),
     );
   }
 
-  Widget _buildGenderRadio() {
-    return _buildResponsiveWrapper(
+  Widget _buildChoiceChipGroup({
+    required String label,
+    required String fieldName,
+    required List<String> options,
+    required bool enabled,
+  }) {
+    return SizedBox(
+      width: 220,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 4),
-            child: Text('Gender:', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700)),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: RadioGroup<String>(
-              groupValue: _selectedGender,
-              values: const ['Boy', 'Girl'],
-              labels: const ['Boy', 'Girl'],
-              onChanged: (val) => setState(() => _selectedGender = val!),
-            ),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Wrap(
+            spacing: 8.0,
+            children: options.map((option) {
+              return ChoiceChip(
+                label: Text(option),
+                selected: _formData[fieldName] == option,
+                onSelected: !enabled
+                    ? null
+                    : (selected) {
+                        if (selected) {
+                          setState(() {
+                            _formData[fieldName] = option;
+                          });
+                        }
+                      },
+              );
+            }).toList(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPhotoField() {
-    return _buildResponsiveWrapper(
+  Widget _buildCheckboxGroup({
+    required String label,
+    required String fieldName,
+    required List<String> options,
+    required bool enabled,
+  }) {
+    final List<String> currentValues = _formData[fieldName] is List
+        ? List<String>.from(_formData[fieldName])
+        : [];
+
+    return SizedBox(
+      width: 440,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 4),
-            child: Text('Photo:', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Row(
+            children: options.map((option) {
+              return Row(
+                children: [
+                  Checkbox(
+                    value: currentValues.contains(option),
+                    onChanged: !enabled
+                        ? null
+                        : (value) {
+                            setState(() {
+                              if (value!) {
+                                _formData[fieldName] = [...currentValues, option];
+                              } else {
+                                _formData[fieldName] = currentValues.where((v) => v != option).toList();
+                              }
+                            });
+                          },
+                  ),
+                  Text(option),
+                ],
+              );
+            }).toList(),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateField({
+    required String label,
+    required String fieldName,
+    required bool enabled,
+  }) {
+    final DateTime? currentDate = _formData[fieldName];
+
+    return SizedBox(
+      width: 220,
+      child: InkWell(
+        onTap: !enabled
+            ? null
+            : () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: currentDate ?? DateTime.now(),
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime.now(),
+                );
+                if (date != null) {
+                  setState(() {
+                    _formData[fieldName] = date;
+                  });
+                }
+              },
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: label,
+            border: const OutlineInputBorder(),
+            filled: true,
+            fillColor: !enabled ? Colors.grey[200] : Colors.grey[100],
+            suffixIcon: const Icon(Icons.calendar_today),
+          ),
+          child: Text(
+            currentDate != null ? DateFormat('yyyy-MM-dd').format(currentDate) : '',
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFileUploadField({
+    required String label,
+    required String fieldName,
+    required bool enabled,
+  }) {
+    return SizedBox(
+      width: 220,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
           ElevatedButton.icon(
-            onPressed: _pickImage,
+            onPressed: !enabled ? null : () {},
             icon: const Icon(Icons.upload_file),
             label: const Text('Choose File'),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-              textStyle: GoogleFonts.inter(),
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (_imageFile != null)
-            Image.file(
-              _imageFile!,
-              height: 100,
-              width: 100,
-              fit: BoxFit.cover,
-            )
-          else
-            Text('No file chosen', style: GoogleFonts.inter(fontSize: 12, fontStyle: FontStyle.italic)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReceivedDocs() {
-    return _buildResponsiveWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 4),
-            child: Text('Documents Received:', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700)),
-          ),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Wrap(
-              spacing: 8.0,
-              runSpacing: 0.0,
-              children: [
-                _buildDocCheckbox('TC', _tcReceived, (bool? val) => setState(() => _tcReceived = val ?? false)),
-                _buildDocCheckbox('Char. Cert', _charCertReceived, (bool? val) => setState(() => _charCertReceived = val ?? false)),
-                _buildDocCheckbox('Report Card', _reportCardReceived, (bool? val) => setState(() => _reportCardReceived = val ?? false)),
-                _buildDocCheckbox('DOB Cert', _dobCertReceived, (bool? val) => setState(() => _dobCertReceived = val ?? false)),
-              ],
-            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDocCheckbox(
-      String title, bool value, ValueChanged<bool?> onChanged) {
+  Widget _buildCheckbox({
+    required String label,
+    required String fieldName,
+    required bool enabled,
+  }) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         Checkbox(
-          value: value, 
-          onChanged: onChanged,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
+          value: _formData[fieldName] ?? false,
+          onChanged: !enabled
+              ? null
+              : (value) {
+                  setState(() {
+                    _formData[fieldName] = value;
+                  });
+                },
         ),
-        Text(title, style: GoogleFonts.inter(fontSize: 14)),
+        Text(label),
       ],
-    );
-  }
-
-  Widget _buildRteDetails() {
-    return _buildResponsiveWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 4),
-            child: Text('RTE Details:', style: GoogleFonts.inter(fontSize: 12, color: Colors.grey.shade700)),
-          ),
-          Container(
-             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Text('RTE Student:', style: GoogleFonts.inter(fontSize: 14)),
-                    RadioGroup<String>(
-                      groupValue: _selectedRteStudent,
-                      values: const ['No', 'Yes'],
-                      labels: const ['No', 'Yes'],
-                      onChanged: (val) => setState(() => _selectedRteStudent = val!),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Text('RTE Base:', style: GoogleFonts.inter(fontSize: 14)),
-                     RadioGroup<String>(
-                      groupValue: _selectedRteAdmissionBase,
-                      values: const ['NA', 'BPL', 'Cast'],
-                      labels: const ['NA', 'BPL', 'Cast'],
-                      onChanged: (val) => setState(() => _selectedRteAdmissionBase = val!),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      errorStyle: const TextStyle(
-        overflow: TextOverflow.visible, 
-      )
-    );
-  }
-}
-
-class _FormSectionHeader extends StatelessWidget {
-  final String title;
-  const _FormSectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 16),
-          Text(title, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blue.shade800)),
-          const Divider(),
-          const SizedBox(height: 8),
-        ],
-      ),
     );
   }
 }

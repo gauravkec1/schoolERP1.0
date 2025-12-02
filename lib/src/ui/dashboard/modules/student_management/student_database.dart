@@ -1,47 +1,11 @@
-
-// Changelog:
-// - [Fix] Replaced rigid Row in control panel with a responsive Wrap to prevent overflow.
-// - [Fix] Refactored Add/Edit drawer to be responsive using LayoutBuilder and ConstrainedBox.
-// - [Fix] Replaced calculated widths in drawer form with a responsive Wrap layout.
-// - [Feature] Implemented improved search with weighted sorting (exact > startsWith > contains).
-// - [Fix] Changed status indicator from PopupMenuButton to an inline DropdownButton for better UX.
-// - [Fix] Corrected initState to call super.initState() first.
-// - [Refactor] Renamed toCamelCase to toTitleCase for clarity.
-
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:toastification/toastification.dart';
-
-class Student {
-  String fullName;
-  String admissionNo;
-  String rollNo;
-  String className;
-  String? section;
-  String gender;
-  String dob;
-  String parentName;
-  String contact;
-  String address;
-  String status;
-
-  Student({
-    required this.fullName,
-    required this.admissionNo,
-    required this.rollNo,
-    required this.className,
-    this.section,
-    required this.gender,
-    required this.dob,
-    required this.parentName,
-    required this.contact,
-    required this.address,
-    this.status = 'Active',
-  });
-}
+import 'package:myapp/src/ui/dashboard/modules/student_management/student_admission.dart';
+import 'package:myapp/src/ui/dashboard/modules/student_management/student_data.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 class StudentDatabase extends StatefulWidget {
   const StudentDatabase({super.key});
@@ -51,280 +15,152 @@ class StudentDatabase extends StatefulWidget {
 }
 
 class _StudentDatabaseState extends State<StudentDatabase> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<Student> _allStudents = [];
-  List<Student> _displayedStudents = [];
-  final _formKey = GlobalKey<FormState>();
-  bool _isEdit = false;
-  int? _editIndex;
-  String? _selectedGender;
-  String? _selectedClass;
-  String? _selectedSection;
-  Timer? _debounce;
+  String _selectedClass = 'All';
 
-  final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _fullNameController = TextEditingController();
-  final TextEditingController _admissionNoController = TextEditingController();
-  final TextEditingController _rollNoController = TextEditingController();
-  final TextEditingController _dobController = TextEditingController();
-  final TextEditingController _parentNameController = TextEditingController();
-  final TextEditingController _contactController = TextEditingController();
-  final TextEditingController _addressController = TextEditingController();
-
-  String _selectedClassFilter = 'All';
-  String _selectedSectionFilter = 'All';
-  String _selectedStatusFilter = 'All';
-
-  @override
-  void initState() {
-    super.initState();
-    _displayedStudents = List.from(_allStudents);
-    _searchController.addListener(_onSearchChanged);
-  }
-
-  @override
-  void dispose() {
-    _searchController.removeListener(_onSearchChanged);
-    _searchController.dispose();
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  _onSearchChanged() {
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      _filterStudents();
-    });
-  }
-
-  void _filterStudents() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      List<Student> filtered = _allStudents.where((student) {
-        final bool matchesClass = _selectedClassFilter == 'All' || student.className == _selectedClassFilter;
-        final bool matchesSection = _selectedSectionFilter == 'All' || student.section == _selectedSectionFilter;
-        final bool matchesStatus = _selectedStatusFilter == 'All' || student.status == _selectedStatusFilter;
-        return matchesClass && matchesSection && matchesStatus;
-      }).toList();
-
-      if (query.isNotEmpty) {
-        filtered.sort((a, b) {
-          final aName = a.fullName.toLowerCase();
-          final bName = b.fullName.toLowerCase();
-          int aScore = 0;
-          int bScore = 0;
-
-          if (aName == query) {
-            aScore = 3;
-          } else if (aName.startsWith(query)) {
-            aScore = 2;
-          } else if (aName.contains(query)) {
-            aScore = 1;
-          }
-
-          if (bName == query) {
-            bScore = 3;
-          } else if (bName.startsWith(query)) {
-            bScore = 2;
-          } else if (bName.contains(query)) {
-            bScore = 1;
-          }
-
-          return bScore.compareTo(aScore);
-        });
-        filtered = filtered.where((s) => s.fullName.toLowerCase().contains(query) || s.rollNo.toLowerCase().contains(query) || s.admissionNo.toLowerCase().contains(query)).toList();
-      }
-
-      _displayedStudents = filtered;
-    });
-  }
-
-  String toTitleCase(String text) {
-    if (text.isEmpty) {
-      return '';
-    }
-    return text
-        .split(' ')
-        .map(
-          (word) => word.isNotEmpty
-              ? '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}'
-              : '',
-        )
-        .join(' ');
-  }
-
-  void _submitForm() {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-      final newStudent = Student(
-        fullName: toTitleCase(_fullNameController.text),
-        admissionNo: _admissionNoController.text,
-        rollNo: _rollNoController.text,
-        className: _selectedClass!,
-        section: _selectedSection == 'None' ? null : _selectedSection,
-        gender: _selectedGender!,
-        dob: _dobController.text,
-        parentName: toTitleCase(_parentNameController.text),
-        contact: _contactController.text,
-        address: _addressController.text,
-      );
-
-      setState(() {
-        if (_isEdit) {
-          if(_editIndex != null && _editIndex! < _allStudents.length) {
-             _allStudents[_editIndex!] = newStudent;
-          }
-        } else {
-          _allStudents.add(newStudent);
-        }
-        _filterStudents();
-      });
-
-      _clearForm();
-      Navigator.of(context).pop();
-    }
-  }
-
-  void _clearForm() {
-    _formKey.currentState?.reset();
-    _fullNameController.clear();
-    _admissionNoController.clear();
-    _rollNoController.clear();
-    _dobController.clear();
-    _parentNameController.clear();
-    _contactController.clear();
-    _addressController.clear();
-    setState(() {
-      _isEdit = false;
-      _editIndex = null;
-      _selectedGender = null;
-      _selectedClass = null;
-      _selectedSection = null;
-    });
-  }
-
-  void _editStudent(int index) {
-    final student = _displayedStudents[index];
-    _fullNameController.text = student.fullName;
-    _admissionNoController.text = student.admissionNo;
-    _rollNoController.text = student.rollNo;
-    _selectedClass = student.className;
-    _selectedSection = student.section ?? 'None';
-    _selectedGender = student.gender;
-    _dobController.text = student.dob;
-    _parentNameController.text = student.parentName;
-    _contactController.text = student.contact;
-    _addressController.text = student.address;
-
-    setState(() {
-      _isEdit = true;
-      _editIndex = _allStudents.indexWhere(
-        (element) => element.admissionNo == student.admissionNo,
-      );
-    });
-
-    _scaffoldKey.currentState?.openEndDrawer();
-  }
-
-  void _deleteStudent(int index) {
-    setState(() {
-      final student = _displayedStudents[index];
-      _allStudents.removeWhere(
-        (element) => element.admissionNo == student.admissionNo,
-      );
-      _filterStudents();
-    });
-  }
-
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
+  void _navigateAndDisplaySnackBar({Student? student, bool isEditMode = false}) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StudentAdmissionForm(student: student, isEditMode: isEditMode),
+      ),
     );
-    if (picked != null) {
-      setState(() {
-        _dobController.text = DateFormat('dd/MM/yyyy').format(picked);
-      });
+
+    if (result == true) {
+      setState(() {}); // Refresh the list
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(student == null ? 'Student Saved Successfully!' : 'Student Updated Successfully!')));
+      }
     }
   }
 
-  void _updateStudentStatus(Student student, String newStatus) {
-    setState(() {
-      final allStudentsIndex = _allStudents.indexWhere((s) => s.admissionNo == student.admissionNo);
-      if (allStudentsIndex != -1) {
-        _allStudents[allStudentsIndex].status = newStatus;
-      }
-      _filterStudents();
-    });
-
-    toastification.show(
+  void _deleteStudent(Student student) {
+    showDialog(
       context: context,
-      title: const Text('Status updated successfully.'),
-      autoCloseDuration: const Duration(seconds: 3),
-      alignment: Alignment.bottomRight,
-      backgroundColor: Colors.green,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Confirm Delete'),
+          content: const Text('Are you sure you want to delete this student?'),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: const Text('Delete'),
+              onPressed: () {
+                setState(() {
+                  studentList.remove(student);
+                });
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context)
+                  ..removeCurrentSnackBar()
+                  ..showSnackBar(const SnackBar(content: Text('Student Deleted Successfully!')));
+              },
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  Future<void> _downloadStudentData(Student student) async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Student Details', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 20),
+              pw.Text('Name: ${student.fullName ?? ''}'),
+              pw.Text('Admission Number: ${student.admissionNo ?? ''}'),
+              pw.Text('Class: ${student.studentClass ?? ''}'),
+              pw.Text('Section: ${student.section ?? ''}'),
+              pw.Text('Gender: ${student.gender ?? ''}'),
+              pw.Text('Contact: ${student.contactNo ?? ''}'),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(onLayout: (PdfPageFormat format) async => pdf.save());
+  }
+
+  void _shareStudentData(Student student) {
+    final studentData = '''
+      Student Details:
+      Name: ${student.fullName ?? ''}
+      Admission Number: ${student.admissionNo ?? ''}
+      Class: ${student.studentClass ?? ''}
+      Section: ${student.section ?? ''}
+      Gender: ${student.gender ?? ''}
+      Contact: ${student.contactNo ?? ''}
+    ''';
+    Share.share(studentData);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: const Color(0xFFF7F8FC),
-      endDrawer: _buildAddStudentDrawer(),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
+    final filteredStudents = _selectedClass == 'All'
+        ? studentList
+        : studentList.where((s) => '${s.studentClass} ${s.section}' == _selectedClass).toList();
+
+    final classes = ['All', ...studentList.map((s) => '${s.studentClass} ${s.section}').toSet().toList()..sort()];
+
+    return Card(
+      elevation: 4,
+      margin: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
-            const SizedBox(height: 20),
-            _buildControlPanel(),
-            const SizedBox(height: 20),
-            _buildDataTable(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.only(left: 8.0),
-      child: Text(
-        'Student Database',
-        style: GoogleFonts.inter(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: const Color(0xFF333333),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildControlPanel() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      child: Wrap(
-        spacing: 16.0,
-        runSpacing: 16.0,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 300,
-            height: 48,
-            child: TextField(
-              controller: _searchController,
-              style: GoogleFonts.inter(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Search by name, roll no, etc.',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
+            Text("Student Database", style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            // Use a Wrap widget for responsive header controls
+            Wrap(
+              spacing: 16.0, // Horizontal space between children
+              runSpacing: 8.0, // Vertical space between runs
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => _navigateAndDisplaySnackBar(),
+                  icon: const Icon(Icons.add),
+                  label: const Text("Add New Student"),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 250, minWidth: 180),
+                  child: DropdownButtonFormField<String>(
+                    decoration: const InputDecoration(
+                      labelText: 'Filter by Class',
+                      border: OutlineInputBorder(),
+                    ),
+                    value: _selectedClass,
+                    items: classes.map((String value) {
+                      return DropdownMenuItem<String>(
+                        value: value,
+                        child: Text(value),
+                      );
+                    }).toList(),
+                    onChanged: (String? newValue) {
+                      if (newValue != null) {
+                        setState(() {
+                          _selectedClass = newValue;
+                        });
+                      }
+                    },
+                  ),
                 ),
                 filled: true,
                 fillColor: Colors.white,
@@ -332,20 +168,47 @@ class _StudentDatabaseState extends State<StudentDatabase> {
                 isDense: true,
               ),
             ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildFilterDropdown(
-                'Class',
-                _selectedClassFilter,
-                ['All', 'Nursery', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-                (newValue) {
-                  setState(() {
-                    _selectedClassFilter = newValue!;
-                    _filterStudents();
-                  });
-                },
+            const SizedBox(height: 16),
+            // The Expanded and SingleChildScrollView make the table scrollable horizontally.
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('S.L NO')),
+                    DataColumn(label: Text('Name')),
+                    DataColumn(label: Text('Father Name')),
+                    DataColumn(label: Text('Admission Number')),
+                    DataColumn(label: Text('Admission Date')),
+                    DataColumn(label: Text('Class')),
+                    DataColumn(label: Text('Section')),
+                    DataColumn(label: Text('Gender')),
+                    DataColumn(label: Text('Contact')),
+                    DataColumn(label: Text('Actions')),
+                  ],
+                  rows: filteredStudents.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final student = entry.value;
+                    return DataRow(cells: [
+                      DataCell(Text('${index + 1}')),
+                      DataCell(Text(student.fullName ?? '')),
+                      DataCell(Text(student.fatherName ?? '')),
+                      DataCell(Text(student.admissionNo ?? '')),
+                      DataCell(Text(student.admissionDate != null ? DateFormat('yyyy-MM-dd').format(student.admissionDate!) : '')),
+                      DataCell(Text(student.studentClass ?? '')),
+                      DataCell(Text(student.section ?? '')),
+                      DataCell(Text(student.gender ?? '')),
+                      DataCell(Text(student.contactNo ?? '')),
+                      DataCell(Row(children: [
+                        IconButton(icon: const Icon(Icons.edit), onPressed: () => _navigateAndDisplaySnackBar(student: student, isEditMode: true)),
+                        IconButton(icon: const Icon(Icons.delete), onPressed: () => _deleteStudent(student)),
+                        IconButton(icon: const Icon(Icons.remove_red_eye), onPressed: () => _navigateAndDisplaySnackBar(student: student)),
+                        IconButton(icon: const Icon(Icons.download), onPressed: () => _downloadStudentData(student)),
+                        IconButton(icon: const Icon(Icons.share), onPressed: () => _shareStudentData(student)),
+                      ])),
+                    ]);
+                  }).toList(),
+                ),
               ),
               const SizedBox(width: 16),
               _buildFilterDropdown(
